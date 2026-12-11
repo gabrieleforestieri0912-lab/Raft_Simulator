@@ -1,5 +1,9 @@
 # Raft Lab 3D
 
+[![Release](https://img.shields.io/github/v/release/gabrieleforestieri0912-lab/Raft_Simulator?label=release)](https://github.com/gabrieleforestieri0912-lab/Raft_Simulator/releases/latest)
+[![CI](https://github.com/gabrieleforestieri0912-lab/Raft_Simulator/actions/workflows/ci.yml/badge.svg)](https://github.com/gabrieleforestieri0912-lab/Raft_Simulator/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Simulatore 3D per progettare una zattera, metterla alla prova in mare aperto
 con vento e onde, ed esportarne la geometria. È scritto in **JavaScript** con
 [Three.js](https://threejs.org/), gira nel browser ed è disponibile anche come
