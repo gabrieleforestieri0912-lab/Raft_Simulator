@@ -7,6 +7,9 @@
   "main": "electron/main.js",
   "author": "Gabriele Forestieri",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "homepage": "https://github.com/gabrieleforestieri0912-lab/Raft_Simulator",
   "repository": {
     "type": "git",

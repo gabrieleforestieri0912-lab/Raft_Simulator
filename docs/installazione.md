@@ -73,7 +73,7 @@ firmato. È lo stesso avviso SmartScreen dell'installer.
 
 ## 3. Avvio dai sorgenti
 
-Serve **Node.js 18+**; consigliati **Node 20 o 22 LTS**. Verifica con:
+Serve **Node.js 22.12+**; consigliati **Node 22 o 24 LTS**. Verifica con:
 
 ```bash
 node --version
@@ -122,7 +122,7 @@ distribuire su Windows usa il workflow GitHub Actions o una macchina Windows.
 
 ### Se `npm ci` fallisce
 
-- Controlla la versione di Node: con Node troppo vecchio Vite 6 non parte.
+- Controlla la versione di Node: con Node troppo vecchio Electron 45 e Vite 6 non partono (serve 22.12+).
 - Prova `npm install` (meno rigoroso ma rigenera il lockfile).
 - Dietro proxy aziendale configura `npm config set proxy` e `npm config set
   https-proxy`.
