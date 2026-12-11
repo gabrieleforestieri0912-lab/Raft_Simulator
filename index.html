@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Raft Lab 3D – Simulatore di zattere</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <div id="ui">
+      <header class="brand">
+        <h1>Raft Lab</h1>
+        <p>Costruisci la zattera, poi mettila alla prova in mare aperto.</p>
+      </header>
+
+      <aside class="panel inventory" aria-label="Componenti">
+        <h2>Componenti</h2>
+        <ul id="tools" role="listbox" aria-label="Scegli il componente"></ul>
+        <div class="detail" id="detail">
+          <h3 id="detail-title"></h3>
+          <p id="detail-hint"></p>
+          <dl id="detail-stats"></dl>
+        </div>
+      </aside>
+
+      <section class="compass" aria-label="Vento">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#e3c27a" />
+              <stop offset="0.5" stop-color="#a77d2e" />
+              <stop offset="1" stop-color="#d9b462" />
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="56" fill="rgba(9,28,38,0.72)" stroke="url(#brass)" stroke-width="3" />
+          <g id="compass-ticks"></g>
+          <g id="compass-rose">
+            <text x="60" y="19" class="cardinal north">N</text>
+            <text x="104" y="64" class="cardinal">E</text>
+            <text x="60" y="109" class="cardinal">S</text>
+            <text x="16" y="64" class="cardinal">O</text>
+          </g>
+          <g id="compass-heading"><path d="M60 30 L64 60 L60 66 L56 60 Z" fill="rgba(239,231,212,0.35)" /></g>
+          <g id="compass-wind">
+            <path d="M60 22 L70 46 L62 42 L62 92 L58 92 L58 42 L50 46 Z" fill="url(#brass)" />
+          </g>
+        </svg>
+        <div class="compass-read">
+          <strong id="wind-readout">7 m/s</strong>
+          <span id="wind-name">Vento moderato</span>
+        </div>
+      </section>
+
+      <aside class="panel log" aria-label="Giornale di bordo">
+        <h2 id="log-title">Progetto</h2>
+        <dl id="log-stats"></dl>
+        <p id="log-message" class="muted"></p>
+      </aside>
+
+      <aside class="panel weather" aria-label="Mare e meteo">
+        <h2>Mare e meteo</h2>
+        <label class="ctl">
+          <span>Vento <output id="o-wind"></output></span>
+          <input id="c-wind" type="range" min="0" max="20" step="0.5" />
+        </label>
+        <label class="ctl">
+          <span>Provenienza <output id="o-dir"></output></span>
+          <input id="c-dir" type="range" min="0" max="359" step="1" />
+        </label>
+        <label class="ctl">
+          <span>Mare formato <output id="o-sea"></output></span>
+          <input id="c-sea" type="range" min="0" max="1.6" step="0.05" />
+        </label>
+        <label class="ctl">
+          <span>Onda lunga <output id="o-swell"></output></span>
+          <input id="c-swell" type="range" min="0" max="3" step="0.1" />
+        </label>
+        <label class="ctl">
+          <span>Ora del giorno <output id="o-hour"></output></span>
+          <input id="c-hour" type="range" min="5.5" max="20.5" step="0.1" />
+        </label>
+        <div class="ctl-row">
+          <label class="ctl grow">
+            <span>Volume <output id="o-vol"></output></span>
+            <input id="c-vol" type="range" min="0" max="1" step="0.05" />
+          </label>
+          <button id="b-mute" class="icon-btn" type="button" aria-pressed="false" title="Silenzia l'audio (tasto M)">Audio</button>
+        </div>
+      </aside>
+
+      <footer class="actions">
+        <p class="keys" id="keys"></p>
+        <div class="buttons">
+          <button id="b-example" type="button" class="btn ghost"  title="Carica una zattera di esempio (tasto P)">Zattera d'esempio</button>
+          <button id="b-clear" type="button" class="btn danger" title="Svuota la zattera (tasto C)">Svuota</button>
+          <button id="b-export" type="button" class="btn" title="Esporta OBJ e STL (tasto E)">Esporta</button>
+          <button id="b-test" type="button" class="btn primary" title="Prova in mare (Spazio)">Prova in mare</button>
+        </div>
+      </footer>
+
+      <div id="toast" role="status" aria-live="polite"></div>
+      <div id="loading">Preparo il mare…</div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
