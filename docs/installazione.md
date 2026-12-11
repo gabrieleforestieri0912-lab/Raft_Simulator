@@ -73,7 +73,7 @@ firmato. È lo stesso avviso SmartScreen dell'installer.
 
 ## 3. Avvio dai sorgenti
 
-Serve **Node.js 22.12+**; consigliati **Node 22 o 24 LTS**. Verifica con:
+Serve **Node.js 22.12+**; consigliati **Node 24 o 26 LTS**. Verifica con:
 
 ```bash
 node --version

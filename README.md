@@ -30,7 +30,7 @@ risoluzione problemi): **[docs/installazione.md](docs/installazione.md)**.
 
 ## Avvia dal codice
 
-Serve **Node.js 22.12+** (consigliati 22 o 24 LTS) e npm 10+.
+Serve **Node.js 22.12+** (consigliati 24 o 26 LTS) e npm 10+.
 
 ```bash
 npm ci

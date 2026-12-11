@@ -6,7 +6,7 @@ finale vedi [installazione](installazione.md); per capire i moduli vedi
 
 ## Requisiti
 
-- Node.js 22.12+ (consigliati 22 o 24 LTS).
+- Node.js 22.12+ (consigliati 24 o 26 LTS).
 - npm 10+.
 - Un editor con supporto JavaScript/ES modules.
 - Su Windows, una GPU con WebGL 2 e driver aggiornati.
