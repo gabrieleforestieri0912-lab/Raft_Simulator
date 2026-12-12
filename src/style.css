@@ -274,10 +274,27 @@ dd.bad {
 }
 
 /* ------------------------------------------------------------------ */
-.log {
+/* Colonna destra: il giornale si accorcia (e scorre) prima di coprire il meteo. */
+.rail {
+  position: absolute;
   right: 18px;
   top: 16px;
+  bottom: 86px;
   width: 290px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.rail .panel {
+  position: static;
+}
+
+.log {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
 }
 
 .log.testing {
@@ -310,9 +327,8 @@ dd.bad {
 }
 
 .weather {
-  right: 18px;
-  bottom: 86px;
-  width: 290px;
+  flex: none;
+  margin-top: auto;
 }
 
 .ctl {
@@ -537,7 +553,7 @@ body.testing .inventory .tool {
 }
 
 @media (max-width: 1100px) {
-  .weather {
+  .rail {
     bottom: 140px;
   }
   .compass-read {

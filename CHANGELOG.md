@@ -4,6 +4,45 @@ Tutte le modifiche importanti sono annotate qui. Il formato segue
 [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il progetto usa
 [Semantic Versioning](https://semver.org/lang/it/).
 
+## [2.2.0] — 2026-12-13
+
+### Aggiunto
+
+- App desktop anche per **macOS** (dmg Apple Silicon e Intel) e **Linux**
+  (AppImage e pacchetto `.deb`), oltre a Windows.
+- Script `dist:mac` e `dist:linux`; `release` ora crea gli installer del
+  sistema su cui gira.
+- Workflow di release su tre sistemi (Windows, macOS, Ubuntu) che allega tutti
+  gli installer alla stessa release; CI della build web su tutti e tre.
+- Menu standard dell'app su macOS (Esci, Modifica, Vista, Finestra).
+- **Rotture strutturali**: legature con resistenza propria (`lashing` e
+  `mount` in `specs.js`), calcolo di taglio e flessione per sezioni, fatica e
+  cedimento. La zattera si divide in frammenti indipendenti che galleggiano,
+  si urtano e affondano. Nuovi moduli `physics/structure.js` e
+  `physics/RaftSim.js`.
+- Giornale di bordo con integrità delle legature, sforzo massimo e pezzi
+  persi; stati «Danneggiata» e «Sfasciata»; scheda progetto con il numero di
+  legature e la più debole.
+- Suono di legatura che cede, spruzzi nel punto di rottura.
+- Orbita da tastiera con le frecce, zoom con `+`/`-` e `PagSu`/`PagGiù`.
+
+### Modificato
+
+- Trascinare col tasto sinistro (o destro) ruota la visuale; un click senza
+  trascinamento piazza il pezzo. `Shift`+trascina sposta la visuale.
+- Click destro, `Backspace` (tasto ⌫ dei Mac) e Ctrl+clic su Mac rimuovono il
+  pezzo puntato.
+- Le scorciatoie a una lettera ignorano `Ctrl`, `Cmd` e `Alt`.
+- Giornale e pannello meteo condividono la colonna destra: il giornale scorre
+  invece di finire sotto il meteo sugli schermi bassi.
+- Documentazione aggiornata per Windows, macOS e Linux.
+
+### Corretto
+
+- Non si poteva ruotare la visuale con un touchpad, che non ha il tasto destro
+  da trascinare.
+- Rimuovere un pezzo richiedeva `Shift`+click, una combinazione poco intuitiva.
+
 ## [2.1.0] — 2026-12-11
 
 ### Aggiunto

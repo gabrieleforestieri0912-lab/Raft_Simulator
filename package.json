@@ -1,7 +1,7 @@
 {
   "name": "raft-lab-3d",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.2.0",
   "type": "module",
   "description": "Simulatore 3D di zattere su oceano realistico con vento, onde e suoni",
   "main": "electron/main.js",
@@ -25,7 +25,9 @@
     "dist": "npm run build && electron-builder",
     "dist:win": "npm run build && electron-builder --win nsis portable",
     "dist:portable": "npm run build && electron-builder --win portable",
-    "release": "npm run build && electron-builder --win nsis portable --publish never",
+    "dist:mac": "npm run build && electron-builder --mac dmg",
+    "dist:linux": "npm run build && electron-builder --linux AppImage deb",
+    "release": "npm run build && electron-builder --publish never",
     "icon": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-icon.ps1"
   },
   "dependencies": {
@@ -56,11 +58,15 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         },
         {
           "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "artifactName": "${productName}-${version}-${arch}.${ext}"
@@ -81,6 +87,52 @@
     },
     "portable": {
       "artifactName": "RaftLab3D-Portable-${version}.${ext}"
+    },
+    "mac": {
+      "icon": "build/icon.png",
+      "category": "public.app-category.simulation-games",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "identity": null,
+      "artifactName": "RaftLab3D-${version}-mac-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Raft Lab 3D ${version}"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Game;Simulation;Education",
+      "executableName": "raft-lab-3d",
+      "synopsis": "Simulatore 3D di zattere su oceano realistico",
+      "maintainer": "Gabriele Forestieri",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "RaftLab3D-${version}-${arch}.${ext}"
+    },
+    "appImage": {
+      "artifactName": "RaftLab3D-${version}-x86_64.${ext}"
+    },
+    "deb": {
+      "artifactName": "RaftLab3D-${version}-amd64.${ext}"
     }
   }
 }

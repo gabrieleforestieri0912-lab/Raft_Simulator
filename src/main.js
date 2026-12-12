@@ -17,7 +17,8 @@ import { RaftModel } from './raft.js';
 import { buildComponent } from './components.js';
 import { getMaterials, wetUniforms } from './textures.js';
 import { evaluateFlotation } from './physics/hydrostatics.js';
-import { RaftBody } from './physics/RaftBody.js';
+import { RaftSim } from './physics/RaftSim.js';
+import { countJoints } from './physics/structure.js';
 import { Wind } from './wind.js';
 import { Spray } from './spray.js';
 import { SimUI } from './ui.js';
@@ -44,7 +45,12 @@ const camera = new THREE.PerspectiveCamera(55, 1, 0.15, 12000);
 camera.position.set(9, 5.5, 14);
 
 const controls = new OrbitControls(camera, canvas);
-controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
+// Trascinare (sinistro o destro) ruota la visuale; un click senza
+// trascinamento piazza (sinistro) o rimuove (destro). Shift+trascina e il
+// tasto centrale spostano. Funziona con mouse, touchpad e touch.
+controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+controls.rotateSpeed = 0.8;
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.minDistance = 2.5;
@@ -126,7 +132,10 @@ const state = {
   target: null,
   hover: null,
   staticResult: evaluateFlotation([]),
+  sim: null,
   body: null,
+  press: null, // click in corso: {x, y, button, shift, moved}
+  keysHeld: new Set(),
   accumulator: 0,
   test: null,
   focus: new THREE.Vector3(0, 0, 0),
@@ -205,7 +214,7 @@ function rebuildGhost() {
 
 function refreshProject() {
   state.staticResult = evaluateFlotation(raft.list);
-  ui.updateProject(raft.blocks.size, state.staticResult);
+  ui.updateProject(raft.blocks.size, state.staticResult, countJoints(raft.list));
   ui.updateCounts(raft.counts());
   waves.calmRadius = raft.extentRadius() + 3;
 }
@@ -297,11 +306,22 @@ function toggleTest() {
   }
   state.mode = 'test';
   raft.root.updateMatrixWorld(true);
-  state.body = new RaftBody(raft.list, waves);
-  state.body.setFromRoot(raft.root);
+  state.sim = new RaftSim(raft, waves, scene);
+  state.body = state.sim.main.body;
   state.accumulator = 0;
   const start = state.body.pos.clone();
-  state.test = { time: 0, start, last: start.clone(), distance: 0, maxRoll: 0, status: 'float', announced: {} };
+  state.test = {
+    time: 0,
+    start,
+    last: start.clone(),
+    lastBody: state.body,
+    distance: 0,
+    maxRoll: 0,
+    status: 'float',
+    announced: {},
+    lastDetachToast: -10,
+    lastBreakSound: 0,
+  };
   waves.calmTarget = 0;
   if (ghost) ghost.visible = false;
   hoverBox.visible = false;
@@ -314,12 +334,16 @@ function toggleTest() {
 
 function stopTest() {
   state.mode = 'build';
-  // Riporta la zattera al cantiere spostando anche la camera.
-  const offset = new THREE.Vector3(raft.root.position.x, 0, raft.root.position.z);
-  raft.root.position.sub(offset);
-  camera.position.sub(offset);
-  controls.target.sub(offset);
-  state.focus.sub(offset);
+  // Rimette insieme i pezzi (anche quelli staccati o affondati) e riporta
+  // zattera e camera al cantiere, mantenendo l'inquadratura.
+  if (state.sim) state.sim.restore();
+  state.sim = null;
+  raft.root.position.x = 0;
+  raft.root.position.z = 0;
+  const rel = camera.position.clone().sub(controls.target);
+  controls.target.set(0, 0.4, 0);
+  camera.position.copy(controls.target).add(rel);
+  state.focus.set(0, 0, 0);
   state.body = null;
   state.test = null;
   waves.calmTarget = 1;
@@ -329,33 +353,68 @@ function stopTest() {
 }
 
 function updateTest(dt, windVec) {
-  const body = state.body;
+  const sim = state.sim;
   const t = state.test;
   t.time += dt;
-  const sinkingDeep = t.status === 'sunk';
-  if (!sinkingDeep) {
+  if (t.status !== 'sunk') {
     state.accumulator += dt;
     let steps = 0;
     while (state.accumulator >= PHYSICS_DT && steps < MAX_SUBSTEPS) {
-      body.step(PHYSICS_DT, windVec);
+      sim.step(PHYSICS_DT, windVec);
       state.accumulator -= PHYSICS_DT;
       steps++;
     }
     if (steps === MAX_SUBSTEPS) state.accumulator = 0;
   }
-  body.applyToRoot(raft.root);
+  sim.applyToRoots();
 
-  // Spruzzi e tonfi.
+  // Il frammento principale (il piu' pesante) e' quello che seguiamo.
+  const body = sim.main.body;
+  state.body = body;
+  if (t.lastBody !== body) {
+    t.lastBody = body;
+    t.last.copy(body.pos);
+  }
+
+  // Spruzzi e tonfi da tutti i frammenti.
   const now = performance.now() / 1000;
-  for (const s of body.slams) {
-    spray.emit(s.x, s.y, s.z, s.strength, windVec);
-    state.wetness = Math.min(1, state.wetness + s.strength * 0.15);
-    if (now - state.lastSplash > 0.09) {
-      state.lastSplash = now;
-      audio.playSplash(0.25 + s.strength * 0.75, panFor(s.x, s.z));
+  for (const part of sim.parts) {
+    for (const s of part.body.slams) {
+      spray.emit(s.x, s.y, s.z, s.strength, windVec);
+      if (part.body === body) state.wetness = Math.min(1, state.wetness + s.strength * 0.15);
+      if (now - state.lastSplash > 0.09) {
+        state.lastSplash = now;
+        audio.playSplash(0.25 + s.strength * 0.75, panFor(s.x, s.z));
+      }
+    }
+    part.body.slams.length = 0;
+  }
+
+  // Legature che cedono e pezzi che si staccano.
+  for (const e of sim.events) {
+    if (e.type === 'break') {
+      spray.emit(e.x, e.y, e.z, 0.35 + 0.4 * e.strength, windVec);
+      if (now - t.lastBreakSound > 0.12) {
+        t.lastBreakSound = now;
+        audio.playBreak(e.kind, 0.5 + 0.5 * e.strength, panFor(e.x, e.z));
+      }
+      if (!t.announced.firstBreak) {
+        t.announced.firstBreak = true;
+        ui.toast(
+          '<strong>Una legatura ha ceduto</strong>\nLe onde piegano la zattera più di quanto le corde reggano.',
+          { error: true, duration: 5 },
+        );
+      }
+    } else if (e.type === 'detach' && t.time - t.lastDetachToast > 2.5) {
+      t.lastDetachToast = t.time;
+      const what = e.count > 1 ? `${e.label} e altri ${e.count - 1} pezzi` : e.label;
+      ui.toast(`<strong>Si è staccato: ${what.toLowerCase()}</strong>\nOra va alla deriva per conto suo.`, {
+        error: true,
+        duration: 4,
+      });
     }
   }
-  body.slams.length = 0;
+  sim.events.length = 0;
 
   // Telemetria e stato.
   const flat = new THREE.Vector3(body.pos.x, 0, body.pos.z);
@@ -365,13 +424,16 @@ function updateTest(dt, windVec) {
   t.maxRoll = Math.max(t.maxRoll, Math.abs(att.roll));
   const up = body.up();
   const waterHere = waves.heightAt(body.pos.x, body.pos.z);
+  const keptShare = body.blocks.length / sim.initialBlocks;
   let status = t.status;
   if (status !== 'sunk') {
     if (body.submergedRatio > 0.97 && body.pos.y < waterHere - 0.6) status = 'sinking';
     else if (up.y < 0.2) status = 'capsized';
+    else if (keptShare < 0.4) status = 'wrecked';
     else if (Math.abs(att.roll) > 22 || Math.abs(att.pitch) > 22) status = 'heeling';
-    else if (status !== 'capsized') status = 'float';
-    if (body.pos.y < -30) status = 'sunk';
+    else if (sim.lostBlocks > 0 || sim.brokenJoints > 0) status = 'damaged';
+    else status = 'float';
+    if (sim.aliveParts.length === 0 || body.pos.y < waterHere - 30) status = 'sunk';
   }
   if (status !== t.status) {
     if (status === 'capsized' && !t.announced.capsized) {
@@ -384,6 +446,14 @@ function updateTest(dt, windVec) {
       audio.playSink();
       ui.toast('<strong>Sta affondando</strong>\nLa spinta non regge il peso: servono più galleggianti.', { error: true, duration: 6 });
     }
+    if (status === 'wrecked' && !t.announced.wrecked) {
+      t.announced.wrecked = true;
+      audio.playCapsize();
+      ui.toast(
+        "<strong>La zattera è andata in pezzi</strong>\nIl mare l'ha smontata. Più larghezza e un ponte di assi distribuiscono i carichi.",
+        { error: true, duration: 7 },
+      );
+    }
     t.status = status;
   }
   return { att, waterHere };
@@ -392,6 +462,8 @@ function updateTest(dt, windVec) {
 const STATUS_TEXT = {
   float: ['Galleggia', 'La zattera tiene il mare. Prova ad aumentare vento e onde.'],
   heeling: ['Sbanda', 'Sbandamento forte: allarga la base o abbassa i pesi.'],
+  damaged: ['Danneggiata', 'Alcune legature hanno ceduto. Un ponte di assi sopra i tronchi irrigidisce la struttura.'],
+  wrecked: ['Sfasciata', 'Le onde l’hanno fatta a pezzi. Torna al cantiere: la ricostruisci com’era.'],
   capsized: ['Ribaltata', 'Si è capovolta. Torna al cantiere e abbassa il baricentro.'],
   sinking: ['Affonda', 'Il peso supera la spinta: aggiungi tronchi, barili o galleggianti.'],
   sunk: ['Affondata', 'È sul fondo. Torna al cantiere per ricostruire.'],
@@ -401,7 +473,8 @@ const STATUS_TEXT = {
 // Picking e ghost
 // ---------------------------------------------------------------------------
 function updateBuildInteraction(time) {
-  if (state.mode !== 'build' || !state.pointerInside || state.pointerOverUi) {
+  const dragging = state.press?.moved;
+  if (state.mode !== 'build' || !state.pointerInside || state.pointerOverUi || dragging) {
     if (ghost) ghost.visible = false;
     hoverBox.visible = false;
     state.target = null;
@@ -452,8 +525,11 @@ function updateSails(time, windVec, raftVel) {
     if (!b.sail) continue;
     hasSail = true;
     _qb.setFromAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(b.rotation));
-    _q.copy(raft.root.quaternion).multiply(_qb).invert();
-    _wv.set(windVec.x - raftVel.x, -raftVel.y, windVec.z - raftVel.z).applyQuaternion(_q);
+    const holder = b.group.parent || raft.root;
+    const part = state.sim?.parts.find((pt) => pt.root === holder);
+    const v = part ? part.body.vel : raftVel;
+    _q.copy(holder.quaternion).multiply(_qb).invert();
+    _wv.set(windVec.x - v.x, -v.y, windVec.z - v.z).applyQuaternion(_q);
     const sp = _wv.length() + 1e-4;
     const billowTarget = THREE.MathUtils.clamp(_wv.z / 11, -1, 1) * 0.34;
     const luff = (1 - Math.min(1, Math.abs(_wv.z) / sp * 1.5)) * Math.min(1, sp / 4);
@@ -466,7 +542,7 @@ function updateSails(time, windVec, raftVel) {
     b.sail.flagPivot.rotation.y = Math.atan2(-_wv.z, _wv.x);
     maxLuff = Math.max(maxLuff, luff);
   }
-  if (state.body) for (const s of state.body.sails) sailForce += s.force;
+  if (state.sim) for (const pt of state.sim.aliveParts) for (const s of pt.body.sails) sailForce += s.force;
   return { maxLuff, hasSail, sailForce };
 }
 
@@ -502,15 +578,32 @@ canvas.addEventListener('pointerleave', () => (state.pointerInside = false));
 document.getElementById('ui').addEventListener('pointerover', (e) => {
   if (SimUI.isUiTarget(e.target)) state.pointerOverUi = true;
 });
+// Un click (premi e rilasci quasi nello stesso punto) agisce sulla zattera;
+// se il puntatore si sposta di piu' e' un trascinamento e muove la visuale.
+const CLICK_SLOP = 6; // px
 canvas.addEventListener('pointerdown', (e) => {
   unlockAudio();
-  if (e.button !== 0 || state.mode !== 'build') return;
-  // Ricalcola subito il bersaglio: il click vale dove si trova ora il mouse.
+  trackPointer(e);
+  if (!e.isPrimary || e.button > 2) return;
+  // Ctrl+clic vale come clic destro (sui Mac a un tasto alcuni browser lo
+  // segnalano come clic sinistro con Ctrl premuto).
+  state.press = { x: e.clientX, y: e.clientY, button: e.button, shift: e.shiftKey || e.ctrlKey, moved: false };
+});
+canvas.addEventListener('pointermove', (e) => {
+  const pr = state.press;
+  if (pr && !pr.moved && Math.hypot(e.clientX - pr.x, e.clientY - pr.y) > CLICK_SLOP) pr.moved = true;
+});
+canvas.addEventListener('pointerup', (e) => {
+  const pr = state.press;
+  state.press = null;
+  if (!pr || pr.moved || state.mode !== 'build') return;
+  // Ricalcola il bersaglio: il click vale dove si trova ora il puntatore.
   trackPointer(e);
   updateBuildInteraction(clock.elapsedTime);
-  if (e.shiftKey) removeHovered();
-  else placeSelected();
+  if (pr.button === 2 || (pr.button === 0 && pr.shift)) removeHovered();
+  else if (pr.button === 0) placeSelected();
 });
+canvas.addEventListener('pointercancel', () => (state.press = null));
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 window.addEventListener('pointerdown', unlockAudio, { once: true });
 
@@ -520,10 +613,19 @@ document.addEventListener('click', (e) => {
   if (b) setTimeout(() => b.blur(), 0);
 });
 
+const ORBIT_KEYS = new Set(['arrowleft', 'arrowright', 'arrowup', 'arrowdown', '+', '=', '-', 'pageup', 'pagedown']);
+window.addEventListener('keyup', (e) => state.keysHeld.delete(e.key.toLowerCase()));
+window.addEventListener('blur', () => state.keysHeld.clear());
 window.addEventListener('keydown', (e) => {
   unlockAudio();
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.tagName === 'INPUT' && e.key.startsWith('Arrow')) return;
   const k = e.key.toLowerCase();
+  if (ORBIT_KEYS.has(k)) {
+    e.preventDefault();
+    state.keysHeld.add(k);
+    return;
+  }
   const idx = TOOL_ORDER.findIndex((key) => CATALOG[key].shortcut === k);
   if (idx >= 0) return selectTool(TOOL_ORDER[idx]);
   switch (k) {
@@ -554,11 +656,29 @@ window.addEventListener('keydown', (e) => {
       break;
     case 'x':
     case 'delete':
+    case 'backspace':
+      e.preventDefault();
       removeHovered();
       break;
     default:
   }
 });
+
+const _orbit = new THREE.Spherical();
+const _orbitOff = new THREE.Vector3();
+function keyboardOrbit(dt) {
+  const k = state.keysHeld;
+  if (!k.size) return;
+  const yaw = (k.has('arrowleft') ? 1 : 0) - (k.has('arrowright') ? 1 : 0);
+  const pitch = (k.has('arrowup') ? 1 : 0) - (k.has('arrowdown') ? 1 : 0);
+  const zoom = (k.has('+') || k.has('=') || k.has('pageup') ? 1 : 0) - (k.has('-') || k.has('pagedown') ? 1 : 0);
+  _orbitOff.copy(camera.position).sub(controls.target);
+  _orbit.setFromVector3(_orbitOff);
+  _orbit.theta += yaw * 1.6 * dt;
+  _orbit.phi = THREE.MathUtils.clamp(_orbit.phi - pitch * 1.0 * dt, 0.15, controls.maxPolarAngle);
+  _orbit.radius = THREE.MathUtils.clamp(_orbit.radius * Math.exp(-zoom * 1.4 * dt), controls.minDistance, controls.maxDistance);
+  camera.position.copy(controls.target).add(_orbitOff.setFromSpherical(_orbit));
+}
 
 function resetCamera() {
   const f = state.mode === 'test' && state.body ? state.body.pos : new THREE.Vector3(0, 0.4, 0);
@@ -680,6 +800,7 @@ function frame() {
     camera.position.add(delta);
     controls.target.add(delta);
   }
+  keyboardOrbit(dt);
   controls.update();
   const camWater = waves.heightAt(camera.position.x, camera.position.z);
   if (camera.position.y < camWater + 0.7) camera.position.y = camWater + 0.7;
@@ -702,7 +823,7 @@ function frame() {
     waveActivity: body ? Math.min(1, body.waveActivity * 1.6 + waves.significantHeight * 0.08) : 0,
     raftSpeed: body ? Math.hypot(body.vel.x, body.vel.z) : 0,
     raftAngularSpeed: body ? body.angVel.length() : 0,
-    raftStress: body ? body.stress : 0,
+    raftStress: body ? Math.max(body.stress, Math.min(1, (state.sim?.maxRatio || 0) * 0.9)) : 0,
     sailLuff: sail.hasSail ? sail.maxLuff * Math.min(1, windVec.speed / 5) : 0,
     hasSail: sail.hasSail,
     sinking: state.test?.status === 'sinking' || state.test?.status === 'sunk',
@@ -758,6 +879,10 @@ function frame() {
         submerged: body.submergedRatio,
         hs: waves.significantHeight,
         sailForce: sail.sailForce,
+        integrity: state.sim.integrity(),
+        load: state.sim.maxRatio,
+        lost: state.sim.lostBlocks,
+        total: state.sim.initialBlocks,
       });
     }
     ui.updateCompass(camYaw, windTo, windVec.speed, wind.gust, heading);
@@ -795,7 +920,7 @@ function start() {
 
 // Accesso di debug dalla console durante lo sviluppo.
 if (import.meta.env.DEV) {
-  window.__raftlab = { bloom, camera, controls, sky, waves, wind, ocean, raft, state, applyEnv, toggleTest, renderer, scene };
+  window.__raftlab = { audio, bloom, camera, controls, sky, waves, wind, ocean, raft, state, applyEnv, toggleTest, renderer, scene };
 }
 
 // Lascia disegnare la schermata di caricamento prima del lavoro pesante.

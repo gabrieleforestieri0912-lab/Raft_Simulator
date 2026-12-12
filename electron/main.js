@@ -224,8 +224,25 @@ if (!gotLock) {
   });
 
   app.whenReady().then(async () => {
-    app.setAppUserModelId('com.gabrieleforestieri.raftlab');
-    Menu.setApplicationMenu(null);
+    if (process.platform === 'win32') app.setAppUserModelId('com.gabrieleforestieri.raftlab');
+    // Su Windows e Linux niente barra dei menu (F11/F12 restano attivi).
+    // Su macOS il menu dell'app serve: senza, spariscono Cmd+Q, Cmd+H e
+    // copia/incolla. Le voci sono quelle standard di sistema.
+    if (process.platform === 'darwin') {
+      Menu.setApplicationMenu(
+        Menu.buildFromTemplate([
+          { role: 'appMenu' },
+          { role: 'editMenu' },
+          {
+            label: 'Vista',
+            submenu: [{ role: 'togglefullscreen' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'resetZoom' }],
+          },
+          { role: 'windowMenu' },
+        ]),
+      );
+    } else {
+      Menu.setApplicationMenu(null);
+    }
     await registerAppProtocol();
     configureDownloads();
 

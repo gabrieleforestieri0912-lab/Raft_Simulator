@@ -28,9 +28,10 @@ export class SimUI {
     this._bindActions();
     this._buildCompassTicks();
     $('keys').innerHTML =
-      '<kbd>Click</kbd> piazza · <kbd>Shift</kbd>+click o <kbd>X</kbd> rimuove · <kbd>R</kbd> ruota · ' +
-      '<kbd>1</kbd>–<kbd>6</kbd> componente · tasto destro orbita · centrale sposta · rotella zoom · ' +
-      '<kbd>F</kbd> centra · <kbd>M</kbd> audio';
+      '<kbd>Click</kbd> piazza · <kbd>Click destro</kbd>, <kbd>Shift</kbd>+click o <kbd>X</kbd> rimuove · ' +
+      '<kbd>Trascina</kbd> ruota la visuale · <kbd>Shift</kbd>+trascina sposta · rotella zoom · ' +
+      '<kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> orbita · <kbd>R</kbd> ruota il pezzo · ' +
+      '<kbd>1</kbd>–<kbd>6</kbd> componente · <kbd>F</kbd> centra · <kbd>M</kbd> audio';
   }
 
   _buildTools() {
@@ -168,7 +169,7 @@ export class SimUI {
   }
 
   /** Pannello in modalita' costruzione: dati statici. */
-  updateProject(count, r) {
+  updateProject(count, r, joints = null) {
     $('log-title').textContent = 'Progetto';
     if (!count) {
       rows($('log-stats'), [['Pezzi', '0']]);
@@ -192,6 +193,7 @@ export class SimUI {
       ['GM rollio / beccheggio', `${r.gmRoll.toFixed(2)} / ${r.gmPitch.toFixed(2)} m`, Math.min(r.gmRoll, r.gmPitch) > 0.12 ? 'good' : 'bad'],
       ['Sbandamento statico', `${deg(r.heelDeg)} / ${deg(r.pitchDeg)}`],
       ['Periodo di rollio', r.periodRoll ? `${r.periodRoll.toFixed(1)} s` : '—'],
+      ['Legature', joints && joints.count ? `${joints.count} (min ${(joints.weakest / 1000).toFixed(1)} kN)` : '—'],
     ]);
     $('log-message').textContent = r.message;
   }
@@ -199,7 +201,8 @@ export class SimUI {
   /** Pannello in prova: telemetria dal vivo. */
   updateLive(t) {
     $('log-title').textContent = 'Giornale di bordo';
-    const cls = t.state === 'Galleggia' ? '' : t.state === 'Sbanda' ? 'warn' : 'bad';
+    const cls = t.state === 'Galleggia' ? '' : t.state === 'Sbanda' || t.state === 'Danneggiata' ? 'warn' : 'bad';
+    const pct = Math.round(t.integrity * 100);
     rows($('log-stats'), [
       ['Stato', `<span class="status-chip ${cls}">${t.state}</span>`],
       ['Tempo in mare', `${t.time.toFixed(0)} s`],
@@ -211,6 +214,9 @@ export class SimUI {
       ['Volume immerso', `${Math.round(t.submerged * 100)}%`, t.submerged > 0.85 ? 'bad' : ''],
       ['Onda significativa', m(t.hs, 2)],
       ['Spinta vela', t.sailForce ? `${t.sailForce.toFixed(0)} N` : '—'],
+      ['Integrità legature', `${pct}%`, pct >= 90 ? 'good' : pct >= 60 ? '' : 'bad'],
+      ['Sforzo massimo', `${Math.round(t.load * 100)}% della resistenza`, t.load >= 0.9 ? 'bad' : ''],
+      ['Pezzi persi', t.lost ? `${t.lost} su ${t.total}` : 'nessuno', t.lost ? 'bad' : ''],
     ]);
     $('log-message').textContent = t.message;
   }
