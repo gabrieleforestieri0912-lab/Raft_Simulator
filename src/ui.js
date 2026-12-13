@@ -1,14 +1,20 @@
 // Interfaccia HTML sovrapposta alla scena 3D.
+// Tutti i testi passano da t() (i18n.js): al cambio di lingua l'interfaccia
+// si ridisegna con gli ultimi dati ricevuti.
 
 import { COMPONENTS, CATALOG } from './specs.js';
 import { WATER_DENSITY } from './config.js';
 import { beaufort, compassName } from './wind.js';
+import { t, onLanguageChange } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const kg = (v) => (Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(2)} t` : `${Math.round(v)} kg`);
 const signedKg = (v) => (v >= 0 ? '+' : '−') + kg(Math.abs(v));
 const m = (v, d = 2) => `${v.toFixed(d)} m`;
 const deg = (v) => `${v >= 0 ? '' : '−'}${Math.abs(v).toFixed(1)}°`;
+
+/** Nome tradotto di un componente. */
+export const partLabel = (key) => t(`comp.${key}.label`);
 
 function rows(dl, items) {
   dl.innerHTML = items
@@ -18,20 +24,23 @@ function rows(dl, items) {
 
 export class SimUI {
   /**
-   * @param handlers {selectTool, toggleTest, exportModel, clearAll, loadExample, envChange, toggleMute, uiSound}
+   * @param handlers {selectTool, toggleTest, exportModel, clearAll, loadExample, envChange, toggleMute, openSettings}
    */
   constructor(handlers) {
     this.h = handlers;
     this.toolButtons = {};
     this._toastTimer = null;
+    this._muted = false;
+    this._testing = false;
+    this._tool = null;
+    this._project = null; // ultimi argomenti di updateProject
+    this._live = null; // ultimi dati di updateLive
+    this._compass = null;
     this._buildTools();
     this._bindActions();
     this._buildCompassTicks();
-    $('keys').innerHTML =
-      '<kbd>Click</kbd> piazza · <kbd>Click destro</kbd>, <kbd>Shift</kbd>+click o <kbd>X</kbd> rimuove · ' +
-      '<kbd>Trascina</kbd> ruota la visuale · <kbd>Shift</kbd>+trascina sposta · rotella zoom · ' +
-      '<kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> orbita · <kbd>R</kbd> ruota il pezzo · ' +
-      '<kbd>1</kbd>–<kbd>6</kbd> componente · <kbd>F</kbd> centra · <kbd>M</kbd> audio';
+    this.setTesting(false);
+    onLanguageChange(() => this.refreshTexts());
   }
 
   _buildTools() {
@@ -43,12 +52,21 @@ export class SimUI {
       b.className = 'tool';
       b.setAttribute('role', 'option');
       b.setAttribute('aria-selected', 'false');
-      b.title = `${spec.label} (${spec.shortcut})`;
-      b.innerHTML = `<img alt="" src="" /><span class="name">${spec.label}</span><span class="key">${spec.shortcut}</span><span class="count"></span>`;
+      b.innerHTML = `<img alt="" src="" /><span class="name"></span><span class="key">${spec.shortcut}</span><span class="count"></span>`;
       b.addEventListener('click', () => this.h.selectTool(spec.key));
       li.appendChild(b);
       ul.appendChild(li);
       this.toolButtons[spec.key] = b;
+    }
+    this._labelTools();
+  }
+
+  _labelTools() {
+    for (const spec of COMPONENTS) {
+      const b = this.toolButtons[spec.key];
+      const label = partLabel(spec.key);
+      b.title = `${label} (${spec.shortcut})`;
+      b.querySelector('.name').textContent = label;
     }
   }
 
@@ -65,6 +83,7 @@ export class SimUI {
     $('b-clear').addEventListener('click', () => this.h.clearAll());
     $('b-example').addEventListener('click', () => this.h.loadExample());
     $('b-mute').addEventListener('click', () => this.h.toggleMute());
+    $('b-settings').addEventListener('click', () => this.h.openSettings());
     const bind = (id, key, fmt) => {
       const input = $(`c-${id}`);
       const out = $(`o-${id}`);
@@ -76,7 +95,7 @@ export class SimUI {
       return { input, out, fmt };
     };
     this.controls = {
-      windSpeed: bind('wind', 'windSpeed', (v) => `${v.toFixed(1)} m/s · ${(v * 1.944).toFixed(0)} nodi`),
+      windSpeed: bind('wind', 'windSpeed', (v) => `${v.toFixed(1)} m/s · ${(v * 1.944).toFixed(0)} ${t('unit.knots')}`),
       windFrom: bind('dir', 'windFrom', (v) => `${compassName(v)} ${Math.round(v)}°`),
       seaScale: bind('sea', 'seaScale', (v) => `${Math.round(v * 100)}%`),
       swell: bind('swell', 'swell', (v) => `${v.toFixed(1)} m`),
@@ -97,10 +116,15 @@ export class SimUI {
     }
   }
 
+  _refreshEnvOutputs() {
+    for (const c of Object.values(this.controls)) c.out.textContent = c.fmt(parseFloat(c.input.value));
+  }
+
   setMuted(muted) {
+    this._muted = muted;
     const b = $('b-mute');
     b.setAttribute('aria-pressed', String(muted));
-    b.textContent = muted ? 'Muto' : 'Audio';
+    b.textContent = muted ? t('audio.off') : t('audio.on');
   }
 
   _buildCompassTicks() {
@@ -126,6 +150,7 @@ export class SimUI {
    * @param headingDeg  prua della zattera (null se non in prova)
    */
   updateCompass(camYawDeg, windToDeg, speed, gust, headingDeg) {
+    this._compass = [camYawDeg, windToDeg, speed, gust, headingDeg];
     $('compass-rose').setAttribute('transform', `rotate(${-camYawDeg} 60 60)`);
     $('compass-wind').setAttribute('transform', `rotate(${windToDeg - camYawDeg} 60 60) scale(1)`);
     const hd = $('compass-heading');
@@ -135,20 +160,21 @@ export class SimUI {
       hd.setAttribute('transform', `rotate(${headingDeg - camYawDeg} 60 60)`);
     }
     const bf = beaufort(speed);
-    $('wind-readout').textContent = `${speed.toFixed(1)} m/s · forza ${bf.force}`;
-    $('wind-name').textContent = gust > 0.55 ? `${bf.name}, a raffiche` : bf.name;
+    $('wind-readout').textContent = t('compass.readout', { speed: speed.toFixed(1), force: bf.force });
+    $('wind-name').textContent = gust > 0.55 ? t('compass.gusty', { name: bf.name }) : bf.name;
   }
 
   selectTool(key) {
+    this._tool = key;
     for (const [k, b] of Object.entries(this.toolButtons)) b.setAttribute('aria-selected', String(k === key));
     const spec = CATALOG[key];
-    $('detail-title').textContent = spec.label;
-    $('detail-hint').textContent = spec.hint;
+    $('detail-title').textContent = partLabel(key);
+    $('detail-hint').textContent = t(`comp.${key}.hint`);
     const lift = spec.volume * WATER_DENSITY;
     rows($('detail-stats'), [
-      ['Massa', kg(spec.mass)],
-      ['Spinta massima', spec.volume > 0 ? kg(lift) : 'nessuna'],
-      ['Riserva', spec.volume > 0 ? signedKg(lift - spec.mass) : signedKg(-spec.mass), lift > spec.mass ? 'good' : 'bad'],
+      [t('stat.mass'), kg(spec.mass)],
+      [t('stat.maxLift'), spec.volume > 0 ? kg(lift) : t('stat.none')],
+      [t('stat.reserve'), spec.volume > 0 ? signedKg(lift - spec.mass) : signedKg(-spec.mass), lift > spec.mass ? 'good' : 'bad'],
     ]);
   }
 
@@ -159,10 +185,11 @@ export class SimUI {
   }
 
   setTesting(active) {
+    this._testing = active;
     document.body.classList.toggle('testing', active);
     const b = $('b-test');
     b.classList.toggle('active', active);
-    b.textContent = active ? 'Torna al cantiere' : 'Prova in mare';
+    b.textContent = active ? t('btn.back') : t('btn.test');
     $('b-clear').disabled = active;
     $('b-example').disabled = active;
     document.querySelector('.log').classList.toggle('testing', active);
@@ -170,55 +197,72 @@ export class SimUI {
 
   /** Pannello in modalita' costruzione: dati statici. */
   updateProject(count, r, joints = null) {
-    $('log-title').textContent = 'Progetto';
+    this._project = [count, r, joints];
+    this._live = null;
+    $('log-title').textContent = t('log.project');
     if (!count) {
-      rows($('log-stats'), [['Pezzi', '0']]);
-      $('log-message').textContent =
-        "Scegli un componente e clicca sull'acqua per iniziare. Con «Zattera d'esempio» ne carichi una pronta.";
+      rows($('log-stats'), [[t('row.pieces'), '0']]);
+      $('log-message').textContent = t('log.empty');
       return;
     }
-    const chip =
-      r.status === 'stable'
-        ? `<span class="status-chip">${r.label}</span>`
-        : r.status === 'unstable'
-          ? `<span class="status-chip warn">${r.label}</span>`
-          : `<span class="status-chip bad">${r.label}</span>`;
+    const label = t(`flot.${r.code}.label`);
+    const cls = r.status === 'stable' ? '' : r.status === 'unstable' ? ' warn' : ' bad';
     rows($('log-stats'), [
-      ['Previsione', chip],
-      ['Pezzi', String(count)],
-      ['Massa', kg(r.mass)],
-      ['Spinta massima', kg(r.maxDisplacement)],
-      ['Riserva', `${signedKg(r.reserve)} (${r.reservePct.toFixed(0)}%)`, r.reserve > 0 ? 'good' : 'bad'],
-      ['Pescaggio', r.status === 'sink' ? '—' : m(r.draft)],
-      ['GM rollio / beccheggio', `${r.gmRoll.toFixed(2)} / ${r.gmPitch.toFixed(2)} m`, Math.min(r.gmRoll, r.gmPitch) > 0.12 ? 'good' : 'bad'],
-      ['Sbandamento statico', `${deg(r.heelDeg)} / ${deg(r.pitchDeg)}`],
-      ['Periodo di rollio', r.periodRoll ? `${r.periodRoll.toFixed(1)} s` : '—'],
-      ['Legature', joints && joints.count ? `${joints.count} (min ${(joints.weakest / 1000).toFixed(1)} kN)` : '—'],
+      [t('row.forecast'), `<span class="status-chip${cls}">${label}</span>`],
+      [t('row.pieces'), String(count)],
+      [t('stat.mass'), kg(r.mass)],
+      [t('stat.maxLift'), kg(r.maxDisplacement)],
+      [t('stat.reserve'), `${signedKg(r.reserve)} (${r.reservePct.toFixed(0)}%)`, r.reserve > 0 ? 'good' : 'bad'],
+      [t('row.draft'), r.status === 'sink' ? '—' : m(r.draft)],
+      [t('row.gm'), `${r.gmRoll.toFixed(2)} / ${r.gmPitch.toFixed(2)} m`, Math.min(r.gmRoll, r.gmPitch) > 0.12 ? 'good' : 'bad'],
+      [t('row.staticHeel'), `${deg(r.heelDeg)} / ${deg(r.pitchDeg)}`],
+      [t('row.rollPeriod'), r.periodRoll ? `${r.periodRoll.toFixed(1)} s` : '—'],
+      [
+        t('row.joints'),
+        joints && joints.count ? t('row.jointsValue', { count: joints.count, kn: (joints.weakest / 1000).toFixed(1) }) : '—',
+      ],
     ]);
-    $('log-message').textContent = r.message;
+    $('log-message').textContent = t(`flot.${r.code}.msg`);
   }
 
-  /** Pannello in prova: telemetria dal vivo. */
-  updateLive(t) {
-    $('log-title').textContent = 'Giornale di bordo';
-    const cls = t.state === 'Galleggia' ? '' : t.state === 'Sbanda' || t.state === 'Danneggiata' ? 'warn' : 'bad';
-    const pct = Math.round(t.integrity * 100);
+  /**
+   * Pannello in prova: telemetria dal vivo.
+   * @param d.status chiave dello stato (float, heeling, damaged, ...)
+   */
+  updateLive(d) {
+    this._live = d;
+    $('log-title').textContent = t('log.live');
+    const cls = d.status === 'float' ? '' : d.status === 'heeling' || d.status === 'damaged' ? 'warn' : 'bad';
+    const pct = Math.round(d.integrity * 100);
+    const knots = t('unit.knots');
     rows($('log-stats'), [
-      ['Stato', `<span class="status-chip ${cls}">${t.state}</span>`],
-      ['Tempo in mare', `${t.time.toFixed(0)} s`],
-      ['Velocità', `${t.speed.toFixed(2)} m/s · ${(t.speed * 1.944).toFixed(1)} nodi`],
-      ['Rotta', `${compassName(t.course)} ${Math.round(t.course)}°`],
-      ['Distanza percorsa', m(t.distance, 1)],
-      ['Rollio / beccheggio', `${deg(t.roll)} / ${deg(t.pitch)}`],
-      ['Rollio massimo', deg(t.maxRoll)],
-      ['Volume immerso', `${Math.round(t.submerged * 100)}%`, t.submerged > 0.85 ? 'bad' : ''],
-      ['Onda significativa', m(t.hs, 2)],
-      ['Spinta vela', t.sailForce ? `${t.sailForce.toFixed(0)} N` : '—'],
-      ['Integrità legature', `${pct}%`, pct >= 90 ? 'good' : pct >= 60 ? '' : 'bad'],
-      ['Sforzo massimo', `${Math.round(t.load * 100)}% della resistenza`, t.load >= 0.9 ? 'bad' : ''],
-      ['Pezzi persi', t.lost ? `${t.lost} su ${t.total}` : 'nessuno', t.lost ? 'bad' : ''],
+      [t('row.state'), `<span class="status-chip ${cls}">${t(`status.${d.status}`)}</span>`],
+      [t('row.time'), `${d.time.toFixed(0)} s`],
+      [t('row.speed'), `${d.speed.toFixed(2)} m/s · ${(d.speed * 1.944).toFixed(1)} ${knots}`],
+      [t('row.course'), `${compassName(d.course)} ${Math.round(d.course)}°`],
+      [t('row.distance'), m(d.distance, 1)],
+      [t('row.rollPitch'), `${deg(d.roll)} / ${deg(d.pitch)}`],
+      [t('row.maxRoll'), deg(d.maxRoll)],
+      [t('row.submerged'), `${Math.round(d.submerged * 100)}%`, d.submerged > 0.85 ? 'bad' : ''],
+      [t('row.hs'), m(d.hs, 2)],
+      [t('row.sail'), d.sailForce ? `${d.sailForce.toFixed(0)} N` : '—'],
+      [t('row.integrity'), `${pct}%`, pct >= 90 ? 'good' : pct >= 60 ? '' : 'bad'],
+      [t('row.load'), t('row.loadValue', { pct: Math.round(d.load * 100) }), d.load >= 0.9 ? 'bad' : ''],
+      [t('row.lost'), d.lost ? t('row.lostValue', { lost: d.lost, total: d.total }) : t('row.lostNone'), d.lost ? 'bad' : ''],
     ]);
-    $('log-message').textContent = t.message;
+    $('log-message').textContent = t(`status.${d.status}.msg`);
+  }
+
+  /** Ridisegna i testi generati da JavaScript dopo un cambio di lingua. */
+  refreshTexts() {
+    this._labelTools();
+    if (this._tool) this.selectTool(this._tool);
+    this.setMuted(this._muted);
+    this.setTesting(this._testing);
+    this._refreshEnvOutputs();
+    if (this._live) this.updateLive(this._live);
+    else if (this._project) this.updateProject(...this._project);
+    if (this._compass) this.updateCompass(...this._compass);
   }
 
   toast(html, { error = false, duration = 4.5 } = {}) {

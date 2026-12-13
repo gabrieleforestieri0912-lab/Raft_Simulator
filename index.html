@@ -9,15 +9,35 @@
   <body>
     <canvas id="scene"></canvas>
 
+    <!-- Barra del titolo dell'app desktop (nascosta nel browser). -->
+    <header id="titlebar" class="titlebar" hidden>
+      <div class="tb-title">
+        <img class="tb-icon" src="/src/assets/icon.svg" alt="" />
+        <span>Raft Lab 3D</span>
+      </div>
+      <div class="tb-controls">
+        <button id="tb-min" class="tb-btn" type="button" data-i18n-title="win.minimize" data-i18n-aria="win.minimize">
+          <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5.5h8" /></svg>
+        </button>
+        <button id="tb-max" class="tb-btn" type="button">
+          <svg class="i-max" viewBox="0 0 10 10" aria-hidden="true"><rect x="1.5" y="1.5" width="7" height="7" /></svg>
+          <svg class="i-restore" viewBox="0 0 10 10" aria-hidden="true"><path d="M3.2 1.5h5.3v5.3" /><rect x="1.5" y="3.2" width="5.3" height="5.3" /></svg>
+        </button>
+        <button id="tb-close" class="tb-btn close" type="button" data-i18n-title="win.close" data-i18n-aria="win.close">
+          <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" /></svg>
+        </button>
+      </div>
+    </header>
+
     <div id="ui">
       <header class="brand">
         <h1>Raft Lab</h1>
-        <p>Costruisci la zattera, poi mettila alla prova in mare aperto.</p>
+        <p data-i18n="brand.tagline">Costruisci la zattera, poi mettila alla prova in mare aperto.</p>
       </header>
 
-      <aside class="panel inventory" aria-label="Componenti">
-        <h2>Componenti</h2>
-        <ul id="tools" role="listbox" aria-label="Scegli il componente"></ul>
+      <aside class="panel inventory" data-i18n-aria="inv.title" aria-label="Componenti">
+        <h2 data-i18n="inv.title">Componenti</h2>
+        <ul id="tools" role="listbox" data-i18n-aria="inv.listLabel" aria-label="Scegli il componente"></ul>
         <div class="detail" id="detail">
           <h3 id="detail-title"></h3>
           <p id="detail-hint"></p>
@@ -25,7 +45,7 @@
         </div>
       </aside>
 
-      <section class="compass" aria-label="Vento">
+      <section class="compass" data-i18n-aria="compass.label" aria-label="Vento">
         <svg viewBox="0 0 120 120" aria-hidden="true">
           <defs>
             <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
@@ -40,7 +60,7 @@
             <text x="60" y="19" class="cardinal north">N</text>
             <text x="104" y="64" class="cardinal">E</text>
             <text x="60" y="109" class="cardinal">S</text>
-            <text x="16" y="64" class="cardinal">O</text>
+            <text x="16" y="64" class="cardinal" data-i18n="compass.west">O</text>
           </g>
           <g id="compass-heading"><path d="M60 30 L64 60 L60 66 L56 60 Z" fill="rgba(239,231,212,0.35)" /></g>
           <g id="compass-wind">
@@ -49,62 +69,135 @@
         </svg>
         <div class="compass-read">
           <strong id="wind-readout">7 m/s</strong>
-          <span id="wind-name">Vento moderato</span>
+          <span id="wind-name"></span>
         </div>
       </section>
 
       <div class="rail">
-      <aside class="panel log" aria-label="Giornale di bordo">
-        <h2 id="log-title">Progetto</h2>
-        <dl id="log-stats"></dl>
-        <p id="log-message" class="muted"></p>
-      </aside>
+        <aside class="panel log" data-i18n-aria="log.aria" aria-label="Giornale di bordo">
+          <h2 id="log-title">Progetto</h2>
+          <dl id="log-stats"></dl>
+          <p id="log-message" class="muted"></p>
+        </aside>
 
-      <aside class="panel weather" aria-label="Mare e meteo">
-        <h2>Mare e meteo</h2>
-        <label class="ctl">
-          <span>Vento <output id="o-wind"></output></span>
-          <input id="c-wind" type="range" min="0" max="20" step="0.5" />
-        </label>
-        <label class="ctl">
-          <span>Provenienza <output id="o-dir"></output></span>
-          <input id="c-dir" type="range" min="0" max="359" step="1" />
-        </label>
-        <label class="ctl">
-          <span>Mare formato <output id="o-sea"></output></span>
-          <input id="c-sea" type="range" min="0" max="1.6" step="0.05" />
-        </label>
-        <label class="ctl">
-          <span>Onda lunga <output id="o-swell"></output></span>
-          <input id="c-swell" type="range" min="0" max="3" step="0.1" />
-        </label>
-        <label class="ctl">
-          <span>Ora del giorno <output id="o-hour"></output></span>
-          <input id="c-hour" type="range" min="5.5" max="20.5" step="0.1" />
-        </label>
-        <div class="ctl-row">
-          <label class="ctl grow">
-            <span>Volume <output id="o-vol"></output></span>
-            <input id="c-vol" type="range" min="0" max="1" step="0.05" />
+        <aside class="panel weather" data-i18n-aria="weather.title" aria-label="Mare e meteo">
+          <h2 data-i18n="weather.title">Mare e meteo</h2>
+          <label class="ctl">
+            <span><span data-i18n="weather.wind">Vento</span> <output id="o-wind"></output></span>
+            <input id="c-wind" type="range" min="0" max="20" step="0.5" />
           </label>
-          <button id="b-mute" class="icon-btn" type="button" aria-pressed="false" title="Silenzia l'audio (tasto M)">Audio</button>
-        </div>
-      </aside>
+          <label class="ctl">
+            <span><span data-i18n="weather.dir">Provenienza</span> <output id="o-dir"></output></span>
+            <input id="c-dir" type="range" min="0" max="359" step="1" />
+          </label>
+          <label class="ctl">
+            <span><span data-i18n="weather.sea">Mare formato</span> <output id="o-sea"></output></span>
+            <input id="c-sea" type="range" min="0" max="1.6" step="0.05" />
+          </label>
+          <label class="ctl">
+            <span><span data-i18n="weather.swell">Onda lunga</span> <output id="o-swell"></output></span>
+            <input id="c-swell" type="range" min="0" max="3" step="0.1" />
+          </label>
+          <label class="ctl">
+            <span><span data-i18n="weather.hour">Ora del giorno</span> <output id="o-hour"></output></span>
+            <input id="c-hour" type="range" min="5.5" max="20.5" step="0.1" />
+          </label>
+          <div class="ctl-row">
+            <label class="ctl grow">
+              <span><span data-i18n="weather.volume">Volume</span> <output id="o-vol"></output></span>
+              <input id="c-vol" type="range" min="0" max="1" step="0.05" />
+            </label>
+            <button id="b-mute" class="icon-btn" type="button" aria-pressed="false" data-i18n-title="audio.muteTitle" title="Silenzia l'audio (tasto M)">Audio</button>
+          </div>
+        </aside>
       </div>
 
       <footer class="actions">
-        <p class="keys" id="keys"></p>
         <div class="buttons">
-          <button id="b-example" type="button" class="btn ghost"  title="Carica una zattera di esempio (tasto P)">Zattera d'esempio</button>
-          <button id="b-clear" type="button" class="btn danger" title="Svuota la zattera (tasto C)">Svuota</button>
-          <button id="b-export" type="button" class="btn" title="Esporta OBJ e STL (tasto E)">Esporta</button>
-          <button id="b-test" type="button" class="btn primary" title="Prova in mare (Spazio)">Prova in mare</button>
+          <button id="b-settings" type="button" class="btn ghost icon-only" data-i18n-title="btn.settings" data-i18n-aria="btn.settings" title="Impostazioni (tasto O)" aria-label="Impostazioni (tasto O)">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <circle cx="12" cy="12" r="6.4" />
+                <circle cx="12" cy="12" r="2.2" />
+                <path d="M12 2.6v7.2M12 14.2v7.2M2.6 12h7.2M14.2 12h7.2M5.4 5.4l5 5M13.6 13.6l5 5M5.4 18.6l5-5M13.6 10.4l5-5" />
+              </g>
+            </svg>
+          </button>
+          <button id="b-example" type="button" class="btn ghost" data-i18n="btn.example" data-i18n-title="btn.exampleTitle" title="Carica una zattera di esempio (tasto P)">Zattera d'esempio</button>
+          <button id="b-clear" type="button" class="btn danger" data-i18n="btn.clear" data-i18n-title="btn.clearTitle" title="Svuota la zattera (tasto C)">Svuota</button>
+          <button id="b-export" type="button" class="btn" data-i18n="btn.export" data-i18n-title="btn.exportTitle" title="Esporta OBJ e STL (tasto E)">Esporta</button>
+          <button id="b-test" type="button" class="btn primary" data-i18n-title="btn.testTitle" title="Prova in mare (Spazio)">Prova in mare</button>
         </div>
       </footer>
 
       <div id="toast" role="status" aria-live="polite"></div>
-      <div id="loading">Preparo il mare…</div>
+      <div id="loading" data-i18n="loading">Preparo il mare…</div>
     </div>
+
+    <!-- Impostazioni: fuori da #ui, che non riceve eventi del puntatore. -->
+    <dialog id="settings" class="settings" aria-labelledby="set-title">
+      <form method="dialog" class="settings-card">
+        <header class="settings-head">
+          <h2 id="set-title" data-i18n="set.title">Impostazioni</h2>
+          <button type="submit" value="close" class="icon-btn close" data-i18n-aria="set.close" aria-label="Chiudi">×</button>
+        </header>
+
+        <section class="settings-section">
+          <h3 data-i18n="set.language">Lingua</h3>
+          <div class="seg" id="set-language" role="radiogroup" data-i18n-aria="set.language"></div>
+        </section>
+
+        <section class="settings-section">
+          <h3 data-i18n="set.audio">Audio</h3>
+          <label class="ctl">
+            <span><span data-i18n="set.wind">Vento</span> <output id="so-wind"></output></span>
+            <input id="s-wind" type="range" min="0" max="1.5" step="0.05" />
+          </label>
+          <label class="ctl">
+            <span><span data-i18n="set.sea">Mare</span> <output id="so-sea"></output></span>
+            <input id="s-sea" type="range" min="0" max="1.5" step="0.05" />
+          </label>
+          <label class="ctl">
+            <span><span data-i18n="set.effects">Zattera ed effetti</span> <output id="so-effects"></output></span>
+            <input id="s-effects" type="range" min="0" max="1.5" step="0.05" />
+          </label>
+          <label class="toggle">
+            <input id="s-gulls" type="checkbox" />
+            <span data-i18n="set.gulls">Gabbiani</span>
+          </label>
+          <label class="toggle">
+            <input id="s-ui" type="checkbox" />
+            <span data-i18n="set.uiSounds">Suoni dell'interfaccia</span>
+          </label>
+          <p class="note" data-i18n="set.audio.note"></p>
+        </section>
+
+        <section class="settings-section">
+          <h3 data-i18n="set.graphics">Grafica</h3>
+          <div class="seg" id="set-quality" role="radiogroup" data-i18n-aria="set.quality"></div>
+          <p class="note" data-i18n="set.quality.note"></p>
+        </section>
+
+        <section class="settings-section">
+          <h3 data-i18n="set.controls">Comandi</h3>
+          <label class="ctl">
+            <span><span data-i18n="set.rotateSpeed">Velocità di rotazione della visuale</span> <output id="so-rot"></output></span>
+            <input id="s-rot" type="range" min="0.3" max="2" step="0.1" />
+          </label>
+        </section>
+
+        <section class="settings-section">
+          <h3 data-i18n="set.shortcuts">Mouse e tastiera</h3>
+          <dl class="shortcuts" id="set-shortcuts"></dl>
+          <p class="note" data-i18n="set.macNote"></p>
+        </section>
+
+        <footer class="settings-foot">
+          <button type="button" id="s-reset" class="btn ghost" data-i18n="set.reset">Ripristina predefiniti</button>
+          <button type="submit" value="done" class="btn primary" data-i18n="set.done">Fatto</button>
+        </footer>
+      </form>
+    </dialog>
 
     <script type="module" src="/src/main.js"></script>
   </body>

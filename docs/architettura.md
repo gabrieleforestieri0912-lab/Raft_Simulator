@@ -49,6 +49,12 @@ oggetti passati da `main.js`.
 | `src/sky.js` | Cielo Preetham, nuvole procedurali, sole, cubemap e PMREM, luci e ombre. |
 | `src/wind.js` | Vento con raffiche (fbm 1D), conversione provenienza/direzione, scala Beaufort. |
 | `src/spray.js` | Particelle di spruzzi con trascinamento del vento. |
+| `src/i18n.js` | Testi dell'interfaccia in italiano e inglese, `t(chiave, variabili)`, traduzione degli elementi con `data-i18n`, `data-i18n-html`, `data-i18n-title`, `data-i18n-aria`, avviso dei cambi di lingua. |
+| `src/settings.js` | Impostazioni dell'utente salvate in `localStorage` (`raftlab.settings.v1`), valori predefiniti, notifica delle modifiche. |
+| `src/settingsPanel.js` | Finestra *Impostazioni* (`<dialog>` modale): lingua, volumi per gruppo, gabbiani, suoni UI, qualità, velocità di rotazione, elenco dei comandi di mouse e tastiera. |
+| `src/titlebar.js` | Barra del titolo dell'app desktop (solo con `window.raftWindow`): pulsanti riduci, ingrandisci/ripristina, chiudi e loro stato. |
+| `src/assets/icon.svg` | Icona dell'app in SVG, usata nella barra del titolo. |
+| `electron/preload.cjs` | Ponte minimo verso la finestra (`window.raftWindow`): solo i comandi della barra del titolo. |
 | `src/ui.js` | Interfaccia DOM: inventario, pannelli (progetto, giornale di bordo con integrità e sforzo delle legature), bussola, toast, controlli meteo. |
 | `src/style.css` | Stile dell'interfaccia sovrapposta. |
 | `src/exporter.js` | Export OBJ e STL con nomi timestampati. |
@@ -59,7 +65,7 @@ oggetti passati da `main.js`.
 | `src/physics/RaftBody.js` | Dinamica a corpo rigido: spinta, resistenza, vento, vela, inerzia, integrazione; registra i carichi esterni di ogni pezzo e ne calcola la domanda strutturale. |
 | `src/physics/structure.js` | Legature tra pezzi adiacenti, tagli della sezione, carico per legatura, fatica, rottura e ricerca dei frammenti (`Structure`). |
 | `src/physics/RaftSim.js` | Prova in mare a più corpi: un `RaftBody` + `Structure` per frammento, divisione in frammenti, contatti tra frammenti, ripristino della zattera (`RaftSim`). |
-| `src/audio/AudioEngine.js` | Sintesi audio procedurale con Web Audio, incluso il suono di rottura (`playBreak(kind, intensity, pan)`). |
+| `src/audio/AudioEngine.js` | Sintesi audio procedurale con Web Audio, incluso il suono di rottura (`playBreak(kind, intensity, pan)`). Gruppi con volume proprio (`seaBus`, `windBus`, `fxMix`, `gullBus`, `uiBus`) regolati da `setMix()`. |
 | `electron/main.js` | Finestra Electron, protocollo `raft://`, download, sicurezza, scorciatoie, menu macOS. |
 | `scripts/dev-electron.mjs` | Avvio combinato Vite + Electron in sviluppo. |
 | `scripts/make-icon.ps1` | Generazione delle icone PNG/ICO. |
@@ -231,6 +237,23 @@ pannello *Progetto*) e il pannello *Mare e meteo* (`.panel.weather`) stanno
 in una colonna a destra, `<div class="rail">`, che li impila uno sotto
 l'altro; lo stile è in `style.css` (`.rail`).
 
+### Lingue e impostazioni
+
+Nessun testo visibile è scritto direttamente nel codice: `ui.js` e `main.js`
+chiamano `t('chiave')` di `i18n.js`, e gli elementi statici di `index.html`
+portano `data-i18n*`. Anche i moduli di calcolo restituiscono codici invece
+di frasi: `hydrostatics.js` aggiunge `code` al risultato (`balanced`,
+`capsize`, ...), `raft.js` restituisce il motivo di un piazzamento non valido
+come codice (`occupied`, `noSupport`, ...). Al cambio di lingua `applyDom()`
+ritraduce l'HTML e `SimUI.refreshTexts()` ridisegna pannelli e bussola con gli
+ultimi dati ricevuti.
+
+`settings.js` tiene i valori e avvisa chi è iscritto; `main.js` li applica:
+`setLanguage`, `audio.setMix`, risoluzione per la qualità, `rotateSpeed`
+di OrbitControls. La finestra `#settings` sta fuori
+da `#ui`, che non riceve eventi del puntatore; mentre è aperta le scorciatoie
+da tastiera sono disattivate.
+
 ### Input
 
 `main.js` distingue click e trascinamento: un rilascio entro circa 6 px dalla
@@ -254,6 +277,18 @@ dei comandi è nella [guida utente](guida-utente.md#muovere-la-camera).
 - apre i link esterni nel browser di sistema;
 - gestisce i download OBJ/STL con finestra *Salva con nome* e apertura della
   cartella;
+- finestra senza cornice di sistema (`titleBarStyle: 'hidden'`): la barra del
+  titolo è `#titlebar` nella pagina, alta 34 px (`--tb-h`), trascinabile con
+  `-webkit-app-region: drag`; `#ui` scende della stessa altezza, la scena 3D
+  resta a tutta finestra sotto la barra semitrasparente. I pulsanti mandano
+  `win:minimize`, `win:toggle-maximize`, `win:close` via IPC (accettati
+  solo dalla finestra principale) e ricevono `win:state` per l'icona
+  ingrandisci/ripristina e per nascondere la barra a schermo intero. Su macOS
+  restano i semafori di sistema (`trafficLightPosition`);
+- icona: `build/icon.png` per la finestra; l'ID applicazione di Windows si
+  imposta solo nell'app installata, così avviando dai sorgenti la barra delle
+  applicazioni mostra l'icona di Raft Lab e non quella di `electron.exe`; su
+  macOS, dai sorgenti, si cambia l'icona del Dock;
 - su Windows e Linux nessuna barra dei menu, con `F11` schermo intero e
   `F12` devtools;
 - su macOS il menu standard di sistema (menu dell'app con Esci/`Cmd+Q`,

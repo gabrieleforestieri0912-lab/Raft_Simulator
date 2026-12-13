@@ -337,17 +337,46 @@ download si apre la cartella nel file manager.
 L'export contiene solo la geometria dei pezzi: non include cielo, acqua,
 particelle o animazioni.
 
+## Impostazioni
+
+![La finestra Impostazioni: lingua, audio, grafica, comandi e l'elenco di mouse e tastiera](media/impostazioni.jpg)
+
+Il pulsante col timone, a sinistra di **Zattera d'esempio**, o il tasto `O`
+aprono le impostazioni. `Esc`, **Fatto** o un click fuori dalla finestra la
+chiudono. Ogni modifica vale subito e resta salvata per i prossimi avvii (nel
+browser e nell'app desktop).
+
+| Sezione | Voce | Effetto |
+| --- | --- | --- |
+| Lingua | Italiano / English | Lingua di tutta l'interfaccia: pannelli, messaggi, stati, nomi dei pezzi, punti cardinali (Ovest è O in italiano, W in inglese) e nomi della scala Beaufort. Al primo avvio segue la lingua del sistema; se non è italiano né inglese parte in inglese. |
+| Audio | Vento, Mare, Zattera ed effetti | Volume di ciascun gruppo di suoni, da 0 a 150%. Il volume generale resta nel pannello Mare e meteo. |
+| Audio | Gabbiani | Accende o spegne i richiami dei gabbiani. |
+| Audio | Suoni dell'interfaccia | Accende o spegne i clic dei pulsanti e gli avvisi di errore. |
+| Grafica | Automatica / Alta / Bassa | *Automatica* adatta la risoluzione agli fps; *Alta* la tiene al massimo; *Bassa* la fissa a 0,7× per i computer più lenti. |
+| Comandi | Velocità di rotazione della visuale | Quanto gira la camera trascinando, da 0,3× a 2×. |
+| Mouse e tastiera | — | Elenco di tutti i comandi, nella lingua scelta, con le note per il Mac. Prima stava in basso a sinistra sopra la scena. |
+
+**Ripristina predefiniti** riporta tutto ai valori iniziali tranne la lingua.
+
 ## Audio
 
 L'audio è sintetizzato in tempo reale con Web Audio: nessun file audio viene
 scaricato. Il primo click sblocca il contesto audio (policy di Chromium).
 `M` o il pulsante **Audio** silenzia tutto; il cursore Volume regola il
-livello generale.
+livello generale, le [impostazioni](#impostazioni) quello di vento, mare ed
+effetti.
+
+I gabbiani hanno ognuno la propria voce e si spostano mentre chiamano: ci sono
+serie di richiami d'allarme, lamenti lunghi seguiti da una risata che
+accelera, e a volte un secondo gabbiano che risponde. Il loro tono trema in
+modo irregolare, è rauco e ha un soffio d'aria, come quello vero. Con vento
+forte (oltre 12 m/s) i gabbiani tacciono.
 
 ## Prestazioni
 
-- La risoluzione di rendering si adatta tra 0,6× e 1,5× del pixel ratio:
-  scende se gli fps scendono sotto circa 42 e risale sopra circa 58.
+- Con la qualità *Automatica* (impostazioni) la risoluzione di rendering si
+  adatta tra 0,6× e 1,5× del pixel ratio: scende se gli fps scendono sotto
+  circa 42 e risale sopra circa 58. *Bassa* la fissa a 0,7×.
 - La prima apertura genera le texture procedurali e può richiedere 1–2
   secondi su GPU integrate.
 - Se il computer è lento, chiudi altre app con WebGL, riduci la finestra o
@@ -370,6 +399,7 @@ livello generale.
 | `C` | Svuota |
 | `F` | Ricentra camera |
 | `M` | Muto |
+| `O` | Impostazioni |
 | Trascina (sinistro o destro) | Ruota la visuale |
 | `Shift` + trascina / tasto centrale | Sposta la visuale |
 | Rotellina / `+` `-` / `PagSu` `PagGiù` | Zoom |
@@ -377,7 +407,7 @@ livello generale.
 | `F11` / `F12` | Schermo intero / devtools (desktop Windows e Linux) |
 | `Ctrl+Cmd+F` / `Cmd+Opt+I` | Schermo intero / devtools (desktop macOS) |
 
-Le scorciatoie a una lettera (`P`, `C`, `E`, `F`, `M`, `R`, `1`–`6`, `X`,
+Le scorciatoie a una lettera (`P`, `C`, `E`, `F`, `M`, `O`, `R`, `1`–`6`, `X`,
 `Spazio`) vengono ignorate se tieni premuto `Ctrl`, `Cmd` o `Alt`: così, per
 esempio, `Cmd+C` sul Mac non svuota la zattera.
 
