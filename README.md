@@ -11,7 +11,17 @@ disponibile come **app desktop per Windows, macOS e Linux** grazie a Electron.
 Le onde possono anche **sfasciare la zattera**: ogni legatura ha la sua
 resistenza e cede quando il mare la sollecita troppo.
 
-![Anteprima del simulatore](docs/anteprima.png)
+![La zattera d'esempio in prova in mare al tramonto](docs/media/anteprima.jpg)
+
+## In azione
+
+| Costruire | Provare in mare | Sfasciarsi in tempesta |
+| --- | --- | --- |
+| ![Costruzione di una zattera con il mouse: tronchi, ponte di assi, vela, rotazione della visuale e rimozione di un pezzo](docs/media/costruzione.webp) | ![La zattera d'esempio naviga con vento teso mentre la camera le gira attorno](docs/media/prova-in-mare.webp) | ![In tempesta le legature cedono e i pezzi si staccano](docs/media/rottura.webp) |
+| [Video MP4](docs/media/costruzione.mp4) | [Video MP4](docs/media/prova-in-mare.mp4) | [Video MP4](docs/media/rottura.mp4) |
+
+Le animazioni sono registrate dall'app stessa a 1600×900; i video MP4 sono in
+qualità più alta.
 
 ## Installa l'app (utenti)
 
@@ -204,7 +214,7 @@ Raft_Simulator/
 │   └── audio/
 │       └── AudioEngine.js   # sintesi audio procedurale
 ├── docs/
-│   ├── anteprima.png
+│   ├── media/               # screenshot e video della documentazione
 │   ├── installazione.md
 │   ├── guida-utente.md
 │   ├── fisica.md

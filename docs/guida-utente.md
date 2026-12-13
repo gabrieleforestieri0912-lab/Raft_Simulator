@@ -20,6 +20,10 @@ cantiere**) per tornare al cantiere, dove la zattera viene ricentrata,
 riportata alla posa statica e **ricomposta esattamente com'era**, anche se in
 mare si era sfasciata.
 
+![La zattera d'esempio naviga con vento teso](media/prova-in-mare.webp)
+
+*Prova in mare con vento di 10 m/s ([video MP4](media/prova-in-mare.mp4)).*
+
 ## Muovere la camera
 
 La regola è semplice: **trascinare muove la visuale, cliccare costruisce**.
@@ -48,6 +52,13 @@ zattera (il frammento più grande, se si rompe); puoi comunque orbitare e
 zoomare mentre naviga.
 
 ## Costruire
+
+![Costruzione con il mouse: tronchi, ponte di assi, vela e barile, poi rotazione della visuale e rimozione del barile col click destro](media/costruzione.webp)
+
+*Click per piazzare, trascinamento per ruotare, click destro per togliere
+([video MP4](media/costruzione.mp4)).*
+
+![Il cantiere: inventario a sinistra, scheda progetto in alto a destra, anteprima verde del pezzo sulla zattera](media/cantiere.jpg)
 
 1. Scegli un componente con i tasti `1`–`6` o cliccando la miniatura
    nell'inventario a sinistra.
@@ -201,6 +212,11 @@ Quando la zattera si ribalta, affonda o si rompe, l'audio cambia (colpo,
 bolle, legno che si spezza) e compare un messaggio con un suggerimento.
 
 ## Resistenza strutturale e rottura
+
+![In tempesta le legature cedono: barili e cassa si staccano e vanno alla deriva](media/rottura.webp)
+
+*Burrasca a 20 m/s: il giornale mostra lo sforzo oltre il 100% e i pezzi persi
+([video MP4](media/rottura.mp4)).*
 
 In prova la zattera non è indistruttibile: ogni coppia di pezzi adiacenti è
 unita da una **legatura** (corde, chiodi, cinghie) che ha una resistenza in
