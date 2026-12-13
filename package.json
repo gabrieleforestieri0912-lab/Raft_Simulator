@@ -25,7 +25,7 @@
     "dist": "npm run build && electron-builder",
     "dist:win": "npm run build && electron-builder --win nsis portable",
     "dist:portable": "npm run build && electron-builder --win portable",
-    "dist:mac": "npm run build && electron-builder --mac dmg",
+    "dist:mac": "npm run build && electron-builder --mac dmg --x64 --arm64",
     "dist:linux": "npm run build && electron-builder --linux AppImage deb",
     "release": "npm run build && electron-builder --publish never",
     "icon": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-icon.ps1"
