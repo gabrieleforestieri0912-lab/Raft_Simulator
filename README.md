@@ -6,37 +6,72 @@
 
 Simulatore 3D per progettare una zattera, metterla alla prova in mare aperto
 con vento e onde, ed esportarne la geometria. È scritto in **JavaScript** con
-[Three.js](https://threejs.org/), gira nel browser ed è disponibile anche come
-**app desktop Windows** grazie a Electron.
+[Three.js](https://threejs.org/), gira in qualsiasi browser moderno ed è
+disponibile come **app desktop per Windows, macOS e Linux** grazie a Electron.
+Le onde possono anche **sfasciare la zattera**: ogni legatura ha la sua
+resistenza e cede quando il mare la sollecita troppo.
 
-![Anteprima del simulatore](docs/anteprima.png)
+![La zattera d'esempio in prova in mare al tramonto](docs/media/anteprima.jpg)
+
+## In azione
+
+| Costruire | Provare in mare | Sfasciarsi in tempesta |
+| --- | --- | --- |
+| ![Costruzione di una zattera con il mouse: tronchi, ponte di assi, vela, rotazione della visuale e rimozione di un pezzo](docs/media/costruzione.webp) | ![La zattera d'esempio naviga con vento teso mentre la camera le gira attorno](docs/media/prova-in-mare.webp) | ![In tempesta le legature cedono e i pezzi si staccano](docs/media/rottura.webp) |
+| [Video MP4](docs/media/costruzione.mp4) | [Video MP4](docs/media/prova-in-mare.mp4) | [Video MP4](docs/media/rottura.mp4) |
+
+Le animazioni sono registrate dall'app stessa a 1600×900; i video MP4 sono in
+qualità più alta.
 
 ## Installa l'app (utenti)
 
-Non serve Node.js: scarica l'ultima versione dalla pagina
+Non serve Node.js: scarica il file per il tuo sistema dalla pagina
 [**Releases**](https://github.com/gabrieleforestieri0912-lab/Raft_Simulator/releases/latest).
 
-| File | A cosa serve |
-| --- | --- |
-| `RaftLab3D-Setup-2.1.0.exe` | Installer classico: scorciatoia sul desktop e nel menu Start, disinstallazione da Impostazioni. |
-| `RaftLab3D-Portable-2.1.0.exe` | Versione portabile: si avvia con doppio clic, senza installazione. |
+| Sistema | File | Come si installa |
+| --- | --- | --- |
+| Windows 10/11 (x64) | `RaftLab3D-Setup-2.2.0.exe` | Installer classico: scorciatoia sul desktop e nel menu Start. |
+| Windows 10/11 (x64) | `RaftLab3D-Portable-2.2.0.exe` | Versione portabile: doppio clic, senza installazione. |
+| macOS 11+ Apple Silicon | `RaftLab3D-2.2.0-mac-arm64.dmg` | Apri il dmg e trascina **Raft Lab 3D** in Applicazioni. |
+| macOS 11+ Intel | `RaftLab3D-2.2.0-mac-x64.dmg` | Come sopra. |
+| Linux (x64, ogni distribuzione) | `RaftLab3D-2.2.0-x86_64.AppImage` | `chmod +x` sul file, poi doppio clic o `./RaftLab3D-2.2.0-x86_64.AppImage`. |
+| Debian, Ubuntu, Mint (x64) | `RaftLab3D-2.2.0-amd64.deb` | `sudo apt install ./RaftLab3D-2.2.0-amd64.deb` |
 
-> Windows SmartScreen può mostrare un avviso perché l'installer non è firmato
-> digitalmente. Clicca **Ulteriori informazioni → Esegui comunque**. L'app non
-> richiede internet dopo il download e non invia dati a nessun server.
+Gli installer non sono firmati digitalmente, quindi al primo avvio il sistema
+chiede conferma:
+
+- **Windows**: SmartScreen → **Ulteriori informazioni → Esegui comunque**.
+- **macOS**: clic destro (o Ctrl+clic) sull'app in Applicazioni → **Apri** →
+  **Apri**. Se macOS dice che l'app «è danneggiata», nel Terminale:
+  `xattr -dr com.apple.quarantine "/Applications/Raft Lab 3D.app"`.
+- **Linux**: l'AppImage su Ubuntu 22.04+ richiede `libfuse2` (`libfuse2t64`
+  su 24.04). Se si chiude con un errore di sandbox, avviala con `--no-sandbox`.
+
+L'app non richiede internet dopo il download e non invia dati a nessun server.
+Preferisci non installare nulla? Funziona anche nel browser (vedi sotto).
 
 Istruzioni dettagliate (installazione, aggiornamento, disinstallazione,
 risoluzione problemi): **[docs/installazione.md](docs/installazione.md)**.
 
 ## Avvia dal codice
 
-Serve **Node.js 22.12+** (consigliati 24 o 26 LTS) e npm 10+.
+Serve **Node.js 22.12+** (consigliati 24 o 26 LTS) e npm 10+. I comandi sono
+gli stessi su Windows, macOS e Linux:
+
+| Sistema | Installare Node.js |
+| --- | --- |
+| Windows | [nodejs.org](https://nodejs.org/) oppure `winget install OpenJS.NodeJS.LTS` |
+| macOS | [nodejs.org](https://nodejs.org/) oppure `brew install node` |
+| Linux | [nvm](https://github.com/nvm-sh/nvm) oppure i pacchetti NodeSource |
 
 ```bash
 npm ci
 npm run dev          # browser su http://localhost:5173
 npm run desktop:dev  # app desktop Electron con ricarica a caldo
 ```
+
+Nel browser serve il supporto WebGL 2: vanno bene Chrome, Edge, Firefox e
+Safari 16.4 o successivi, su qualsiasi sistema.
 
 Build statica nella cartella `dist/`, pubblicabile su qualsiasi hosting:
 
@@ -66,6 +101,14 @@ Il primo click nella pagina attiva l'audio (regola dei browser).
   si calcolano spinta di Archimede, resistenza dell'acqua (relativa al moto
   delle onde) e vento. Ne derivano galleggiamento, rollio, beccheggio, deriva,
   ribaltamento e affondamento, senza animazioni preimpostate.
+- **Rotture strutturali**: ogni coppia di pezzi vicini è unita da una
+  legatura (corde, chiodi, cinghie) con una resistenza in newton. Come per una
+  trave, si calcolano taglio e momento flettente che le onde e il vento fanno
+  passare attraverso ogni legatura. Oltre la resistenza la legatura cede;
+  sotto, accumula fatica onda dopo onda. Quando la zattera si divide, ogni
+  frammento diventa un corpo indipendente che galleggia, urta gli altri o
+  affonda. Un ponte di assi sopra i tronchi irrigidisce la struttura come
+  nelle zattere vere. Tornando al cantiere la zattera torna intera.
 - **Vento** con raffiche e piccole rotazioni; la **vela quadra** si gonfia,
   sbatte se il vento è radente e spinge la zattera; un pennello in cima
   all'albero indica il vento apparente.
@@ -80,8 +123,9 @@ Il primo click nella pagina attiva l'audio (regola dei browser).
 - **Spruzzi** quando lo scafo sbatte sulle onde, trascinati dal vento.
 - **Suoni procedurali** (Web Audio, nessun file audio): mare, vento con
   fischio nelle raffiche forti, sciabordio sullo scafo, scricchiolii del
-  legno sotto sforzo, vela che sbatte, gabbiani, bolle quando affonda, colpi
-  di legno e tonfi quando piazzi o togli i pezzi.
+  legno sotto sforzo, schiocco delle legature che cedono, vela che sbatte,
+  gabbiani, bolle quando affonda, colpi di legno e tonfi quando piazzi o togli
+  i pezzi.
 - **Export OBJ + STL** dei modelli, con unità in metri e pelo dell'acqua a
   `y = 0`.
 
@@ -91,7 +135,11 @@ Il primo click nella pagina attiva l'audio (regola dei browser).
 | --- | --- |
 | `1` … `6` | Tronco, Assi, Barile, Vela, Cassa, Galleggiante |
 | Click sinistro | Piazza il componente selezionato |
-| `Shift` + click, `X`, `Canc` | Rimuovi il pezzo puntato e quelli sopra |
+| Click destro, `Shift` + click, `X`, `Canc`, `Backspace` | Rimuovi il pezzo puntato e quelli sopra (su Mac anche Ctrl+clic e il tasto ⌫) |
+| Trascina con il tasto sinistro o destro | Ruota la visuale attorno alla zattera |
+| `Shift` + trascina, tasto centrale | Sposta la visuale |
+| Rotellina, `+` / `-`, `PagSu` / `PagGiù` | Zoom |
+| `←` `→` / `↑` `↓` | Orbita / inclina la visuale |
 | `R` | Ruota il pezzo di 90° |
 | `Spazio` | Prova in mare / torna al cantiere |
 | `P` | Carica la zattera d'esempio |
@@ -99,22 +147,28 @@ Il primo click nella pagina attiva l'audio (regola dei browser).
 | `C` | Svuota la zattera |
 | `F` | Ricentra la camera |
 | `M` | Audio on/off |
-| Tasto destro + trascina | Orbita |
-| Tasto centrale + trascina | Sposta |
-| Rotellina | Zoom |
-| `F11` / `F12` | Tutto schermo / strumenti di sviluppo (app desktop) |
+| `F11` / `F12` | Tutto schermo / strumenti di sviluppo (app desktop Windows e Linux) |
+| `Ctrl`+`Cmd`+`F` / `Cmd`+`Opt`+`I` | Tutto schermo / strumenti di sviluppo (app desktop macOS) |
+
+Un click vale solo se premi e rilasci quasi nello stesso punto: se trascini,
+muovi la visuale e non piazzi nulla. Col touchpad basta cliccare e trascinare
+con un dito; due dita fanno zoom. Sugli schermi touch un dito ruota, un tocco
+piazza e due dita fanno zoom e spostamento. Le scorciatoie a una lettera
+vengono ignorate se tieni premuto `Ctrl`, `Cmd` o `Alt`, così `Cmd`+`C` su
+Mac non svuota la zattera.
 
 Il pannello **Mare e meteo** regola vento (m/s, con forza Beaufort),
 provenienza, mare formato, onda lunga, ora del giorno e volume. Durante la
 prova il **giornale di bordo** mostra stato, velocità in nodi, rotta, rollio,
-volume immerso e spinta della vela. La bussola in alto è orientata come la
+volume immerso, spinta della vela, integrità delle legature, sforzo della
+legatura più caricata e pezzi persi. La bussola in alto è orientata come la
 camera: la freccia d'ottone indica dove soffia il vento.
 
 ## Documentazione
 
 | Guida | Contenuto |
 | --- | --- |
-| [Installazione](docs/installazione.md) | Installer Windows, versione portabile, avvio dai sorgenti, build e release. |
+| [Installazione](docs/installazione.md) | Windows, macOS e Linux: installer, primo avvio, avvio dai sorgenti, build e release. |
 | [Guida utente](docs/guida-utente.md) | Interfaccia, componenti, meteo, prova in mare, export e consigli di progetto. |
 | [Modello fisico](docs/fisica.md) | Onde, idrostatica, corpo rigido, stabilità e limiti del modello. |
 | [Architettura](docs/architettura.md) | Moduli, flusso dei dati, pipeline di rendering ed Electron. |
@@ -131,11 +185,11 @@ Raft_Simulator/
 ├── electron/
 │   └── main.js              # processo principale Electron + protocollo raft://
 ├── build/
-│   ├── icon.png             # icona app (512x512)
+│   ├── icon.png             # icona app (512x512, anche per macOS e Linux)
 │   └── icon.ico             # icona installer Windows
 ├── scripts/
 │   ├── dev-electron.mjs     # Vite + Electron in sviluppo
-│   └── make-icon.ps1        # rigenera le icone
+│   └── make-icon.ps1        # rigenera le icone (richiede PowerShell su Windows)
 ├── src/
 │   ├── main.js              # orchestrazione: render, modalità, input, camera
 │   ├── config.js            # costanti (griglia, densità, valori iniziali)
@@ -154,18 +208,20 @@ Raft_Simulator/
 │   │   └── oceanTextures.js # increspature e schiuma procedurali
 │   ├── physics/
 │   │   ├── hydrostatics.js  # analisi statica (GM, pescaggio, periodi)
-│   │   └── RaftBody.js      # dinamica a corpo rigido sulle onde
+│   │   ├── RaftBody.js      # dinamica a corpo rigido e carichi per pezzo
+│   │   ├── structure.js     # legature: tagli, flessione, fatica, rottura
+│   │   └── RaftSim.js       # prova in mare: frammenti, contatti, affondamento
 │   └── audio/
 │       └── AudioEngine.js   # sintesi audio procedurale
 ├── docs/
-│   ├── anteprima.png
+│   ├── media/               # screenshot e video della documentazione
 │   ├── installazione.md
 │   ├── guida-utente.md
 │   ├── fisica.md
 │   ├── architettura.md
 │   ├── sviluppo.md
 │   └── faq.md
-└── .github/workflows/       # CI e release automatica dell'installer
+└── .github/workflows/       # CI su 3 sistemi e release per Windows, macOS, Linux
 ```
 
 ## Modello fisico (in breve)
@@ -183,16 +239,26 @@ Raft_Simulator/
    vela (proporzionale al quadrato del vento apparente perpendicolare al
    telo).
 5. **Integrazione** semi-implicita a 120 Hz con tensore d'inerzia completo.
+6. **Struttura**: per ogni pezzo si calcola la forza che le legature devono
+   dargli perché segua il moto dell'insieme (`m·a` meno i carichi che riceve
+   direttamente da acqua, vento e gravità). Tagliando la zattera lungo le file
+   di celle si ottengono taglio e momento flettente su ogni gruppo di
+   legature, ripartiti come in una trave. Oltre la resistenza la legatura
+   cede; tra il 45% e il 100% accumula fatica.
 
 È un modello didattico, non CFD, ma distingue bene una zattera stabile da una
-che si ribalta o affonda, e mostra perché una base larga e un baricentro basso
-contano. Dettagli ed equazioni in **[docs/fisica.md](docs/fisica.md)**.
+che si ribalta, affonda o si sfascia, e mostra perché una base larga, un
+baricentro basso e un ponte di assi contano. In una simulazione di prova la
+zattera d'esempio resta intatta fino a 12 m/s di vento (onde di 3,3 m),
+comincia a perdere pezzi a 16 m/s e va in pezzi a 22 m/s; una fila singola di
+tronchi si spezza già con mare moderato. Dettagli ed equazioni in **[docs/fisica.md](docs/fisica.md)**.
 
 ## Aggiungere un componente
 
 1. In `src/specs.js` aggiungi un oggetto a `COMPONENTS` con massa, volume,
    altezza, ingombro, baricentro, campioni (`boxSamples(...)` va bene per
-   quasi tutto) e superfici al vento.
+   quasi tutto), superfici al vento e resistenza delle legature in newton
+   (`lashing` verso i vicini, `mount` verso il pezzo sottostante).
 2. In `src/components.js` scrivi la funzione che costruisce la geometria e
    registrala in `BUILDERS` con la stessa `key`.
 
@@ -204,13 +270,20 @@ funzionano da soli. Procedura completa in
 
 ```bash
 npm ci
-npm run release      # installer NSIS + versione portabile in release/
+npm run release      # installer del sistema su cui sei, nella cartella release/
 ```
 
-Gli artefatti sono `release/RaftLab3D-Setup-<versione>.exe` e
-`release/RaftLab3D-Portable-<versione>.exe`. Il workflow GitHub
-`.github/workflows/release.yml` li compila e li allega automaticamente quando
-pubblichi un tag `v*`.
+| Comando | Sistema richiesto | Risultato in `release/` |
+| --- | --- | --- |
+| `npm run dist:win` | Windows | `RaftLab3D-Setup-<versione>.exe`, `RaftLab3D-Portable-<versione>.exe` |
+| `npm run dist:mac` | macOS | `RaftLab3D-<versione>-mac-arm64.dmg`, `RaftLab3D-<versione>-mac-x64.dmg` |
+| `npm run dist:linux` | Linux | `RaftLab3D-<versione>-x86_64.AppImage`, `RaftLab3D-<versione>-amd64.deb` |
+| `npm run pack` | qualsiasi | app non impacchettata, per provarla al volo |
+
+Ogni installer va costruito sul proprio sistema (il dmg solo su macOS, il
+`.deb` su Linux). Per questo il workflow GitHub
+`.github/workflows/release.yml` usa tre macchine, Windows, macOS e Ubuntu, e
+quando pubblichi un tag `v*` allega tutti i file alla stessa release.
 
 ## Prestazioni
 

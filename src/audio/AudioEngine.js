@@ -324,6 +324,51 @@ export class AudioEngine {
     );
   }
 
+  /**
+   * Rottura di una legatura: schiocco secco di fibre che cedono, colpo
+   * sordo del pezzo che si stacca, scricchiolio lungo e tonfo in acqua.
+   * intensity 0..1, pan -1..1
+   */
+  playBreak(kind = 'log', intensity = 0.7, pan = 0) {
+    if (!this._canPlay()) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime + 0.005;
+    const I = clamp(num(intensity), 0.2, 1);
+    const p = clamp(num(pan), -1, 1);
+    const bus = this.raftFxBus;
+
+    // Schiocco: raffica di rumore bianco brevissima, passa-alto e risonante.
+    const src = this._noiseSrc(this.buf.whiteM);
+    const hp = this._filter('highpass', 1400, 0.9);
+    const bp = this._filter('bandpass', rand(2200, 3400), 1.4);
+    const g = this._gain(0);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.55 * I, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(EPS, t + 0.07);
+    const pn = this._panner(p);
+    src.connect(hp).connect(bp).connect(g).connect(pn).connect(bus);
+    src.start(t, Math.random());
+    this._track([src], [hp, bp, g, pn], t + 0.09);
+
+    // Una seconda crepa piu' corta, poco dopo: le fibre cedono a strappi.
+    const src2 = this._noiseSrc(this.buf.whiteM);
+    const bp2 = this._filter('bandpass', rand(1600, 2600), 2.0);
+    const g2 = this._gain(0);
+    const t2 = t + rand(0.03, 0.07);
+    g2.gain.setValueAtTime(0, t2);
+    g2.gain.linearRampToValueAtTime(0.3 * I, t2 + 0.002);
+    g2.gain.exponentialRampToValueAtTime(EPS, t2 + 0.045);
+    const pn2 = this._panner(p);
+    src2.connect(bp2).connect(g2).connect(pn2).connect(bus);
+    src2.start(t2, Math.random());
+    this._track([src2], [bp2, g2, pn2], t2 + 0.06);
+
+    const preset = KNOCK_PRESETS[kind] || KNOCK_PRESETS.log;
+    this._knock(t + 0.01, preset, 0.35 * I, p, bus, rand(0.78, 0.9));
+    this._creak(t + 0.02, 0.6 + 0.4 * I, p, bus, { dur: rand(0.45, 0.8) });
+    this._splash(t + rand(0.25, 0.4), 0.25 + 0.4 * I, p, bus, 0.8);
+  }
+
   /** Piccolo tick dell'interfaccia. */
   playClick() {
     if (!this._ready) return;

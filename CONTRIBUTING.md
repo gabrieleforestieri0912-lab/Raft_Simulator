@@ -12,7 +12,8 @@ con:
 - browser o versione dell'app desktop;
 - passi precisi per riprodurre il problema;
 - comportamento atteso e comportamento osservato;
-- errori in console (`F12`) o screenshot, se utili.
+- errori in console (`F12`; nell'app desktop su macOS `Cmd+Opt+I`) o
+  screenshot, se utili.
 
 Prima di aprire una issue, controlla la [FAQ](docs/faq.md).
 
@@ -35,9 +36,14 @@ Prima di aprire una issue, controlla la [FAQ](docs/faq.md).
 - [ ] `npm run build` passa senza errori.
 - [ ] La scena si carica senza errori in console.
 - [ ] Piazzamento e rimozione funzionano per i componenti toccati.
+- [ ] Trascinare ruota la visuale senza piazzare o rimuovere pezzi.
 - [ ] La prova in mare funziona con vento debole e forte.
+- [ ] Se hai toccato fisica o `specs.js`, la zattera d'esempio resta integra a
+      7 e 12 m/s ([taratura](docs/sviluppo.md#modificare-la-resistenza-strutturale)).
 - [ ] L'export OBJ/STL funziona.
-- [ ] Se hai toccato Electron, l'app desktop si avvia (`npm run desktop`).
+- [ ] Se hai toccato Electron, l'app desktop si avvia (`npm run desktop`);
+      se puoi, prova anche su un altro sistema (Windows, macOS, Linux) o
+      indica nella PR su quale hai provato.
 - [ ] La documentazione è aggiornata (README, guide, CHANGELOG).
 - [ ] I testi sono in italiano e i commenti spiegano il *perché*.
 
@@ -53,8 +59,8 @@ Prima di aprire una issue, controlla la [FAQ](docs/faq.md).
 ## Aggiungere un componente
 
 La procedura completa è in [docs/sviluppo.md](docs/sviluppo.md#aggiungere-un-componente).
-In sintesi: dati fisici in `src/specs.js`, geometria in `src/components.js`,
-stessa `key`.
+In sintesi: dati fisici in `src/specs.js` (comprese le resistenze `lashing` e
+`mount`), geometria in `src/components.js`, stessa `key`.
 
 ## Commit
 

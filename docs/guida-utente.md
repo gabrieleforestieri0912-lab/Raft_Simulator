@@ -1,7 +1,9 @@
 # Guida utente
 
 Questa guida spiega come usare Raft Lab 3D: costruire la zattera, leggere i
-dati di progetto, provarla in mare e esportare il modello.
+dati di progetto, provarla in mare e esportare il modello. L'app funziona
+allo stesso modo su Windows, macOS, Linux e nel browser; le poche differenze
+(tasti del Mac, menu, schermo intero) sono indicate dove servono.
 
 ## Due modalità
 
@@ -11,25 +13,52 @@ in basso a destra.
 | Modalità | Cosa succede |
 | --- | --- |
 | **Cantiere** | L'acqua attorno alla zattera è calma, la zattera si assesta al pescaggio statico e puoi aggiungere/rimuovere pezzi. |
-| **Prova in mare** | La zattera diventa un corpo rigido libero: onde, vento, spinta, resistenza, rollio e deriva sono simulati in tempo reale. |
+| **Prova in mare** | La zattera diventa un corpo rigido libero: onde, vento, spinta, resistenza, rollio e deriva sono simulati in tempo reale. Se le onde la sollecitano troppo, le legature possono cedere e la zattera si rompe in pezzi. |
 
-In prova non puoi modificare la zattera: premi `Spazio` per tornare al
-cantiere, dove la zattera viene ricentrata e riportata alla posa statica.
+In prova non puoi modificare la zattera: premi `Spazio` (o **Torna al
+cantiere**) per tornare al cantiere, dove la zattera viene ricentrata,
+riportata alla posa statica e **ricomposta esattamente com'era**, anche se in
+mare si era sfasciata.
+
+![La zattera d'esempio naviga con vento teso](media/prova-in-mare.webp)
+
+*Prova in mare con vento di 10 m/s ([video MP4](media/prova-in-mare.mp4)).*
 
 ## Muovere la camera
 
+La regola è semplice: **trascinare muove la visuale, cliccare costruisce**.
+Un click (premi e rilasci senza muovere) piazza o rimuove un pezzo; se
+trascini per più di circa 6 pixel, il gesto diventa una rotazione della
+visuale e non piazza né rimuove nulla. Mentre trascini il fantasma del pezzo
+si nasconde.
+
 | Input | Azione |
 | --- | --- |
-| Tasto destro + trascina | Orbita attorno al punto osservato |
-| Tasto centrale + trascina | Sposta il punto osservato |
-| Rotellina | Zoom |
+| Trascina con tasto sinistro **o** destro | Ruota (orbita) attorno al punto osservato |
+| `Shift` + trascina, oppure tasto centrale + trascina | Sposta il punto osservato (pan) |
+| Rotellina, `+` / `-`, `PagSu` / `PagGiù` | Zoom |
+| `←` `→` | Orbita attorno alla zattera (tieni premuto per continuare) |
+| `↑` `↓` | Inclina la visuale (tieni premuto per continuare) |
 | `F` | Ricentra la camera |
-| Click sinistro | Piazza il componente (in cantiere) |
+
+**Touchpad** (anche sul Mac): clicca e trascina con un dito per ruotare;
+scorri con due dita o pizzica per lo zoom.
+
+**Schermi touch**: trascina con un dito per ruotare, tocca per piazzare, usa
+due dita per zoom e spostamento.
 
 La camera non scende sotto il pelo dell'acqua. In prova segue dolcemente la
-zattera; puoi comunque orbitare e zoomare mentre naviga.
+zattera (il frammento più grande, se si rompe); puoi comunque orbitare e
+zoomare mentre naviga.
 
 ## Costruire
+
+![Costruzione con il mouse: tronchi, ponte di assi, vela e barile, poi rotazione della visuale e rimozione del barile col click destro](media/costruzione.webp)
+
+*Click per piazzare, trascinamento per ruotare, click destro per togliere
+([video MP4](media/costruzione.mp4)).*
+
+![Il cantiere: inventario a sinistra, scheda progetto in alto a destra, anteprima verde del pezzo sulla zattera](media/cantiere.jpg)
 
 1. Scegli un componente con i tasti `1`–`6` o cliccando la miniatura
    nell'inventario a sinistra.
@@ -37,13 +66,18 @@ zattera; puoi comunque orbitare e zoomare mentre naviga.
    - **Verde**: la cella è valida.
    - **Rosso**: non si può piazzare (cella occupata, fuori griglia, manca
      l'appoggio, oppure stai impilando sopra la vela).
-3. Clicca per piazzare. Se il pezzo tocca l'acqua al livello 0, parte uno
-   spruzzo e un tonfo.
+3. Clicca (tasto sinistro, senza trascinare) per piazzare. Se il pezzo tocca
+   l'acqua al livello 0, parte uno spruzzo e un tonfo.
 4. `R` ruota il pezzo di 90° prima di piazzarlo. La rotazione conta
    sull'ingombro e sulla direzione della vela.
-5. Per rimuovere: `Shift` + click sul pezzo, oppure `X`/`Canc` con il
-   puntatore sopra il pezzo. Viene rimossa **tutta la colonna** da quel pezzo
-   in su, per non lasciare elementi sospesi.
+5. Per rimuovere, punta il pezzo e usa uno di questi:
+   - **click destro**;
+   - `Shift` + click;
+   - `X`, `Canc` o `Backspace` (sul Mac il tasto "delete" è `Backspace`).
+
+   Su un Mac con un solo tasto, `Ctrl` + click vale come click destro. Viene
+   rimosso il pezzo **e tutto ciò che vi è impilato sopra**, per non lasciare
+   elementi sospesi.
 6. `C` svuota tutto (solo in cantiere).
 
 La griglia è larga 25 celle per lato (`GRID_RADIUS = 12`) e si possono
@@ -130,6 +164,7 @@ Mentre costruisci, il pannello a destra mostra l'analisi idrostatica.
 | **GM rollio / beccheggio** | Altezza metacentrica: misura della stabilità. Più è alta (entro limiti ragionevoli), più la zattera torna dritta. |
 | **Sbandamento statico** | Inclinazione di equilibrio dovuta a pesi non centrati. |
 | **Periodo di rollio** | Tempo di un'oscillazione completa. Periodi molto lunghi o molto corti possono essere scomodi. |
+| **Legature** | Numero di legature tra pezzi adiacenti e resistenza della più debole, in kN (vedi [Resistenza strutturale](#resistenza-strutturale-e-rottura)). |
 
 La zattera si assesta in tempo reale alla posa statica mentre aggiungi pezzi:
 se il pescaggio aumenta, la vedi scendere; se i pesi sono spostati, la vedi
@@ -158,6 +193,9 @@ sbandare.
 | **Volume immerso** | Percentuale del volume stagno attualmente sott'acqua. |
 | **Onda significativa** | Altezza d'onda significativa del mare in quel momento. |
 | **Spinta vela** | Forza normale esercitata dalla vela in newton. |
+| **Integrità legature** | Salute media delle legature: 100% = come nuove; scende con la fatica e con le rotture. |
+| **Sforzo massimo** | Carico della legatura più sollecitata, in % della sua resistenza. Oltre il 100% cede in pochi decimi di secondo. |
+| **Pezzi persi** | Pezzi non più uniti al frammento principale (`x su N`), oppure *nessuno*. |
 
 Gli stati scattano con queste soglie:
 
@@ -167,9 +205,86 @@ Gli stati scattano con queste soglie:
 - **Affonda**: oltre il 97% del volume immerso e centro sotto l'acqua di
   almeno 0,6 m.
 - **Affondata**: la zattera scende sotto −30 m.
+- **Danneggiata**: alcune legature hanno ceduto.
+- **Sfasciata**: il frammento principale contiene meno del 40% dei pezzi.
 
-Quando la zattera si ribalta o affonda, l'audio cambia (colpo, bolle) e
-compare un messaggio con un suggerimento.
+Quando la zattera si ribalta, affonda o si rompe, l'audio cambia (colpo,
+bolle, legno che si spezza) e compare un messaggio con un suggerimento.
+
+## Resistenza strutturale e rottura
+
+![In tempesta le legature cedono: barili e cassa si staccano e vanno alla deriva](media/rottura.webp)
+
+*Burrasca a 20 m/s: il giornale mostra lo sforzo oltre il 100% e i pezzi persi
+([video MP4](media/rottura.mp4)).*
+
+In prova la zattera non è indistruttibile: ogni coppia di pezzi adiacenti è
+unita da una **legatura** (corde, chiodi, cinghie) che ha una resistenza in
+newton. Le onde piegano e torcono la zattera; se il carico su una legatura
+supera la sua resistenza, la legatura cede.
+
+| Componente | Legatura laterale | Fissaggio su chi sta sotto |
+| --- | ---: | ---: |
+| Tronco | 8,0 kN | 8,0 kN |
+| Assi | 6,0 kN | 4,0 kN |
+| Barile | 4,0 kN | 1,5 kN |
+| Vela | 4,0 kN | 3,0 kN |
+| Cassa | 4,0 kN | 1,8 kN |
+| Galleggiante | 5,0 kN | 4,0 kN |
+
+- Tra due pezzi affiancati allo stesso livello vale la legatura laterale **più
+  debole** dei due.
+- Un pezzo appoggiato sopra un altro è tenuto dal **fissaggio** del pezzo
+  superiore. Barili e casse hanno fissaggi deboli.
+- La base dell'albero della vela sente il forte momento del vento sul telo.
+
+Cosa succede durante la prova:
+
+1. Nei primi 2,5 secondi la zattera si assesta sulle onde e non accumula
+   danni.
+2. Sopra il 45% della resistenza una legatura accumula **fatica** a ogni onda
+   e può cedere col tempo; sopra il 100% cede in pochi decimi di secondo.
+3. Quando una legatura cede senti il legno che si spezza e vedi uno spruzzo
+   nel punto di rottura; compare il messaggio *Una legatura ha ceduto*.
+4. Se la zattera si divide, ogni parte diventa un **frammento** indipendente
+   che galleggia o affonda secondo la propria spinta (*Si è staccato: …*). I
+   frammenti si urtano tra loro: una cassa staccata può restare appoggiata
+   sul ponte e poi scivolare via.
+5. Se il frammento principale scende sotto il 40% dei pezzi compare *La
+   zattera è andata in pezzi*. La camera e il giornale di bordo seguono
+   sempre il frammento più pesante.
+
+I pezzi costruiti già staccati dal resto della zattera galleggiano per conto
+loro fin dall'inizio della prova e non contano come persi. Lo scricchiolio
+del legno segue lo sforzo delle legature: se lo senti crescere, la zattera è
+sotto carico.
+
+### Progettare una zattera robusta
+
+Valori misurati in simulazione con la zattera d'esempio (`P`: 15 tronchi,
+ponte di assi 3 × 3, vela, cassa, 2 barili, 2 galleggianti):
+
+| Vento | Onda significativa | Risultato |
+| --- | --- | --- |
+| 7 m/s | 1,2 m | Integra |
+| 12 m/s | 3,3 m | Integra |
+| 16 m/s | 6,9 m | Primi danni dopo 20–30 s |
+| 22 m/s | 10,9 m | Fatta a pezzi |
+
+Un quadrato 5 × 5 di soli tronchi, senza ponte, resta integro a 7 e 12 m/s
+ma si rompe a 16 m/s. Una singola fila di 11 tronchi "si spezza la schiena"
+in pochi secondi già a 7 m/s.
+
+Consigli:
+
+- **Costruisci largo, non lungo.** Una zattera lunga e stretta si flette come
+  una trave tra cresta e cavo dell'onda.
+- **Metti un ponte di assi sopra i tronchi.** Rende la sezione più alta e
+  quindi molto più rigida, come nelle zattere vere.
+- **Tieni i pezzi pesanti e l'albero al centro**, dove la struttura è più
+  sostenuta.
+- **Proteggi barili e casse**: hanno fissaggi deboli. Circondali con altri
+  pezzi invece di lasciarli isolati sopra la zattera o sul bordo.
 
 ## Progettare una zattera stabile
 
@@ -205,6 +320,8 @@ Regole pratiche:
 | Cassa in alto contro cassa in basso | Sbandamento statico e GM. |
 | Solo assi (senza tronchi) | La zattera affonda: le assi hanno poca spinta. |
 | Galleggianti ai lati | Aumento di riserva e stabilità senza peso. |
+| Fila di 11 tronchi con vento 7 m/s | La zattera si spezza a metà in pochi secondi. |
+| Quadrato 5 × 5 di tronchi con e senza ponte di assi, vento 16 m/s | Il ponte irrigidisce la struttura: guarda *Sforzo massimo* e *Integrità legature*. |
 
 ## Esportare
 
@@ -245,7 +362,7 @@ livello generale.
 | --- | --- |
 | `1`–`6` | Seleziona componente |
 | Click sinistro | Piazza |
-| `Shift` + click / `X` / `Canc` | Rimuovi colonna |
+| Click destro / `Shift` + click / `X` / `Canc` / `Backspace` | Rimuovi il pezzo e ciò che ha sopra |
 | `R` | Ruota 90° |
 | `Spazio` | Prova in mare / cantiere |
 | `P` | Zattera d'esempio |
@@ -253,16 +370,26 @@ livello generale.
 | `C` | Svuota |
 | `F` | Ricentra camera |
 | `M` | Muto |
-| Tasto destro / centrale / rotellina | Orbita / sposta / zoom |
-| `F11` / `F12` | Schermo intero / devtools (desktop) |
+| Trascina (sinistro o destro) | Ruota la visuale |
+| `Shift` + trascina / tasto centrale | Sposta la visuale |
+| Rotellina / `+` `-` / `PagSu` `PagGiù` | Zoom |
+| `←` `→` / `↑` `↓` | Orbita / inclina la visuale |
+| `F11` / `F12` | Schermo intero / devtools (desktop Windows e Linux) |
+| `Ctrl+Cmd+F` / `Cmd+Opt+I` | Schermo intero / devtools (desktop macOS) |
+
+Le scorciatoie a una lettera (`P`, `C`, `E`, `F`, `M`, `R`, `1`–`6`, `X`,
+`Spazio`) vengono ignorate se tieni premuto `Ctrl`, `Cmd` o `Alt`: così, per
+esempio, `Cmd+C` sul Mac non svuota la zattera.
 
 ## Limiti
 
 - Non è un CFD: non risolve il campo di moto dell'acqua attorno allo scafo,
   non modella onde che si infrangono sullo scafo e non tiene conto della
   deformazione dei tronchi.
+- Tra una rottura e l'altra la zattera è rigida: non si flette in modo
+  elastico. I contatti tra frammenti sono approssimati.
 - I materiali e le masse sono pensati per il gioco didattico, non per il
   progetto di una zattera reale.
 - Non c'è salvataggio dei progetti: esporta OBJ/STL per conservarli.
-- La scena è pensata per una singola zattera; non ci sono altre imbarcazioni
-  o collisioni.
+- La scena è pensata per una singola zattera; non ci sono altre imbarcazioni.
+  Gli unici urti simulati sono quelli tra i frammenti della zattera.

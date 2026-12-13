@@ -59,6 +59,8 @@ export const COMPONENTS = [
     comY: 0.48,
     inertiaBox: [0.98, 0.96, 0.96],
     stackable: true,
+    lashing: 8000, // N: resistenza della legatura laterale
+    mount: 8000, // N: resistenza del fissaggio su chi sta sotto
     uiColor: '#8a5a2b',
     hint: 'Tronco di balsa scortecciato e legato con corda: la base classica, robusta e galleggiante.',
     samples: logSamples(0.98, 0.96, 0.709),
@@ -75,6 +77,8 @@ export const COMPONENTS = [
     comY: 0.07,
     inertiaBox: [0.98, 0.14, 0.98],
     stackable: true,
+    lashing: 6000, // N: resistenza della legatura laterale
+    mount: 4000, // N: resistenza del fissaggio su chi sta sotto
     uiColor: '#c08a4a',
     hint: 'Ponte di tavole inchiodate su due traversi: piano calpestabile da mettere sopra i tronchi.',
     samples: boxSamples(0.98, 0.98, 0.14, 0.134),
@@ -91,6 +95,8 @@ export const COMPONENTS = [
     comY: 0.46,
     inertiaBox: [0.76, 0.92, 0.76],
     stackable: true,
+    lashing: 4000, // N: resistenza della legatura laterale
+    mount: 1500, // N: resistenza del fissaggio su chi sta sotto
     uiColor: '#9a5b28',
     hint: 'Botte di rovere sigillata con cerchi di ferro: tanta spinta e poco peso.',
     samples: boxSamples(0.7, 0.7, 0.92, 0.417),
@@ -107,6 +113,8 @@ export const COMPONENTS = [
     comY: 1.15,
     inertiaBox: [0.4, 2.4, 0.4],
     stackable: false, // niente puo' essere impilato sopra l'albero
+    lashing: 4000, // N: resistenza della legatura laterale
+    mount: 3000, // N: resistenza del fissaggio su chi sta sotto
     uiColor: '#e9e1c8',
     hint: "Albero con vela quadra: spinge la zattera sottovento ma alza il baricentro. R ne cambia l'orientamento.",
     samples: [],
@@ -125,6 +133,8 @@ export const COMPONENTS = [
     comY: 0.3,
     inertiaBox: [0.88, 0.68, 0.88],
     stackable: true,
+    lashing: 4000, // N: resistenza della legatura laterale
+    mount: 1800, // N: resistenza del fissaggio su chi sta sotto
     uiColor: '#a87a43',
     hint: 'Cassa di provviste calafatata: peso concentrato in basso, buona riserva di spinta.',
     samples: boxSamples(0.86, 0.86, 0.68, 0.4),
@@ -141,6 +151,8 @@ export const COMPONENTS = [
     comY: 0.23,
     inertiaBox: [0.94, 0.46, 0.94],
     stackable: true,
+    lashing: 5000, // N: resistenza della legatura laterale
+    mount: 4000, // N: resistenza del fissaggio su chi sta sotto
     uiColor: '#f0a020',
     hint: 'Pontone in schiuma a celle chiuse rivestito di plastica: leggerissimo, spinta enorme.',
     samples: boxSamples(0.94, 0.94, 0.46, 0.42),

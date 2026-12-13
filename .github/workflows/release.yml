@@ -1,4 +1,7 @@
-name: Release Windows
+name: Release
+
+# Compila l'app desktop su Windows, macOS e Linux (ogni installer va
+# costruito sul suo sistema) e allega tutti i file alla release del tag.
 
 on:
   push:
@@ -11,8 +14,32 @@ permissions:
 
 jobs:
   build:
-    name: Build installer
-    runs-on: windows-latest
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            script: dist:win
+            files: |
+              release/RaftLab3D-Setup-*.exe
+              release/RaftLab3D-Portable-*.exe
+          - name: macOS
+            os: macos-latest
+            script: dist:mac
+            files: |
+              release/RaftLab3D-*-mac-*.dmg
+          - name: Linux
+            os: ubuntu-latest
+            script: dist:linux
+            files: |
+              release/RaftLab3D-*.AppImage
+              release/RaftLab3D-*.deb
+    env:
+      # Niente firma del codice: gli installer non sono firmati.
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -27,21 +54,29 @@ jobs:
         run: npm ci
 
       - name: Build web app and installers
-        run: npm run release
+        run: npm run ${{ matrix.script }} -- --publish never
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: raft-lab-3d-windows
-          path: |
-            release/*.exe
+          name: raft-lab-3d-${{ matrix.name }}
+          path: ${{ matrix.files }}
           if-no-files-found: error
 
-      - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/')
+  publish:
+    name: Publish GitHub release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v7
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Publish release
         uses: softprops/action-gh-release@v3
         with:
-          files: |
-            release/RaftLab3D-Setup-*.exe
-            release/RaftLab3D-Portable-*.exe
+          files: artifacts/*
           generate_release_notes: true

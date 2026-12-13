@@ -1,7 +1,8 @@
 # Architettura
 
 Raft Lab 3D è una singola pagina WebGL con un motore di simulazione in
-JavaScript puro, impacchettata in Electron per la distribuzione desktop. Non
+JavaScript puro, impacchettata in Electron per la distribuzione desktop su Windows, macOS e
+Linux. Non
 usa framework UI né un motore di gioco: Three.js fornisce rendering e
 matematica, tutto il resto è codice del progetto.
 
@@ -18,8 +19,10 @@ flowchart TD
     MAIN --> SKY[sky.js]
     MAIN --> WAVES[ocean/waves.js]
     MAIN --> OCEAN[ocean/Ocean.js]
-    MAIN --> BODY[physics/RaftBody.js]
-    BODY --> HYDRO[physics/hydrostatics.js]
+    MAIN --> HYDRO[physics/hydrostatics.js]
+    MAIN --> SIM[physics/RaftSim.js]
+    SIM --> BODY[physics/RaftBody.js]
+    SIM --> STRUCT[physics/structure.js]
     MAIN --> WIND[wind.js]
     MAIN --> SPRAY[spray.js]
     MAIN --> UI[ui.js]
@@ -39,23 +42,25 @@ oggetti passati da `main.js`.
 | --- | --- |
 | `src/main.js` | Setup Three.js, loop, stato, input, camera, modalità cantiere/prova, telemetria, adattamento risoluzione. |
 | `src/config.js` | Costanti di design: griglia, fisica, ambiente, colori. |
-| `src/specs.js` | Catalogo dichiarativo dei componenti: massa, volume, ingombro, baricentro, campioni di galleggiamento, superfici al vento. |
+| `src/specs.js` | Catalogo dichiarativo dei componenti: massa, volume, ingombro, baricentro, campioni di galleggiamento, superfici al vento, resistenza delle legature (`lashing`, `mount`). |
 | `src/components.js` | Costruzione delle geometrie Three.js per ogni componente, con materiali e dettagli. |
 | `src/textures.js` | Texture procedurali (colore, normal, roughness), effetto bagnato, materiali PBR condivisi. |
 | `src/raft.js` | Modello dati della zattera: mappa celle, validazione, aggiunta/rimozione, picking e placement. |
 | `src/sky.js` | Cielo Preetham, nuvole procedurali, sole, cubemap e PMREM, luci e ombre. |
 | `src/wind.js` | Vento con raffiche (fbm 1D), conversione provenienza/direzione, scala Beaufort. |
 | `src/spray.js` | Particelle di spruzzi con trascinamento del vento. |
-| `src/ui.js` | Interfaccia DOM: inventario, pannelli, bussola, toast, controlli meteo. |
+| `src/ui.js` | Interfaccia DOM: inventario, pannelli (progetto, giornale di bordo con integrità e sforzo delle legature), bussola, toast, controlli meteo. |
 | `src/style.css` | Stile dell'interfaccia sovrapposta. |
 | `src/exporter.js` | Export OBJ e STL con nomi timestampati. |
 | `src/ocean/waves.js` | Spettro, onde di Gerstner, campionamento CPU, calma, LOD GPU. |
 | `src/ocean/Ocean.js` | Mesh polare, shader dell'acqua, prepassate di riflessione/rifrazione, schiuma. |
 | `src/ocean/oceanTextures.js` | Normal map di increspature e texture di schiuma procedurali. |
 | `src/physics/hydrostatics.js` | Analisi statica: pescaggio, baricentro, carena, GM, sbandamento, periodi. |
-| `src/physics/RaftBody.js` | Dinamica a corpo rigido: spinta, resistenza, vento, vela, inerzia, integrazione. |
-| `src/audio/AudioEngine.js` | Sintesi audio procedurale con Web Audio. |
-| `electron/main.js` | Finestra Electron, protocollo `raft://`, download, sicurezza, scorciatoie. |
+| `src/physics/RaftBody.js` | Dinamica a corpo rigido: spinta, resistenza, vento, vela, inerzia, integrazione; registra i carichi esterni di ogni pezzo e ne calcola la domanda strutturale. |
+| `src/physics/structure.js` | Legature tra pezzi adiacenti, tagli della sezione, carico per legatura, fatica, rottura e ricerca dei frammenti (`Structure`). |
+| `src/physics/RaftSim.js` | Prova in mare a più corpi: un `RaftBody` + `Structure` per frammento, divisione in frammenti, contatti tra frammenti, ripristino della zattera (`RaftSim`). |
+| `src/audio/AudioEngine.js` | Sintesi audio procedurale con Web Audio, incluso il suono di rottura (`playBreak(kind, intensity, pan)`). |
+| `electron/main.js` | Finestra Electron, protocollo `raft://`, download, sicurezza, scorciatoie, menu macOS. |
 | `scripts/dev-electron.mjs` | Avvio combinato Vite + Electron in sviluppo. |
 | `scripts/make-icon.ps1` | Generazione delle icone PNG/ICO. |
 
@@ -67,10 +72,12 @@ requestAnimationFrame
 ├── wind.update(dt)                → vento con raffiche
 ├── waves.update(dt)               → ampiezze, fase, uniform GPU
 ├── se prova:
-│   ├── accumula dt e integra RaftBody a 120 Hz (max 8 substep)
-│   ├── applica posa al root della zattera
-│   ├── raccoglie impatti → spruzzi + suoni
-│   └── aggiorna stato/telemetria
+│   ├── accumula dt e chiama RaftSim.step a 120 Hz (max 8 substep)
+│   │   └── per ogni frammento: RaftBody.step → Structure.evaluate
+│   │       → legature rotte → eventuali nuovi frammenti
+│   ├── RaftSim.applyToRoots → posa di ogni root (zattera e frammenti)
+│   ├── raccoglie impatti ed eventi di rottura → spruzzi + suoni + toast
+│   └── aggiorna stato/telemetria sul frammento principale
 │   altrimenti:
 │   └── assesta la zattera alla posa statica + interazione di costruzione
 ├── camera follow smorzato, controllo sotto il pelo dell'acqua
@@ -90,7 +97,7 @@ Lo stato globale è in `main.js`:
 const state = {
   mode: 'build' | 'test',
   tool, rotation, target, hover,
-  staticResult, body, test,
+  staticResult, sim, body, test,
   focus, pointer, pointerInside, pointerOverUi,
   muted, wetness, ...
 };
@@ -100,13 +107,50 @@ const env = { windSpeed, windFrom, seaScale, swell, hour, volume };
 `env` è la sorgente dei controlli meteo; `applyEnv(patch)` aggiorna vento,
 onde, cielo e audio in modo coerente.
 
+## Prova in mare e struttura
+
+All'avvio della prova `main.js` crea `state.sim = new RaftSim(raft, waves,
+scene)`; `state.body` punta sempre al corpo del frammento principale (il più
+pesante ancora a galla), seguito da camera e telemetria.
+
+```text
+main.js (updateTest)
+└── RaftSim.step(dt, vento)
+    ├── contatti tra frammenti (se più di uno)
+    └── per ogni frammento:
+        ├── RaftBody.step        → forze, integrazione, carichi per pezzo,
+        │                          domanda strutturale Sᵢ, τᵢ
+        └── Structure.evaluate   → carico e danno di ogni legatura
+            └── legature rotte → RaftSim divide il frammento
+                                 → events: break / detach / sunk
+main.js
+├── events → spray.emit, audio.playBreak, toast
+└── telemetria: integrity(), maxRatio, lostBlocks
+```
+
+- `Structure` costruisce le legature dai blocchi del corpo e i **tagli** lungo
+  le linee di griglia; lo stato delle legature (danno, rotta) vive in una
+  mappa condivisa da tutti i frammenti (`createJointState`), con chiavi
+  stabili basate sugli `uid` dei blocchi.
+- Quando un frammento si divide, `RaftSim` crea per ogni nuova parte un
+  `RaftBody`, una `Structure` e un **root** `THREE.Group` aggiunto alla
+  scena, e sposta lì i `group` dei blocchi. La parte più pesante resta sul
+  root del frammento da cui si è staccata (all'inizio `raft.root`).
+- `RaftSim.restore()` riporta tutti i blocchi sotto `raft.root`, rimuove i
+  root dei frammenti e rende di nuovo visibile tutto: tornando al cantiere la
+  zattera è esattamente quella costruita.
+
+Il modello fisico è descritto in [fisica](fisica.md#5-resistenza-strutturale-e-rottura).
+
 ## Modello dati della zattera
 
 `RaftModel` mantiene:
 
 - `blocks: Map<"x,l,z", block>` — un blocco per cella;
 - `hitboxes: Mesh[]` — box invisibili per il raycasting;
-- `root: Group` — il corpo rigido: la fisica muove solo questo gruppo.
+- `root: Group` — il corpo rigido: in cantiere e finché la zattera è intera
+  la fisica muove solo questo gruppo; i frammenti staccati in prova hanno
+  root propri, creati da `RaftSim`.
 
 Un blocco:
 
@@ -182,6 +226,21 @@ La UI è DOM sopra il canvas; `SimUI.isUiTarget` impedisce che i click sui
 pannelli piazzino pezzi. I pulsanti perdono il focus dopo il click, così
 `Spazio` non li riattiva.
 
+In `index.html` il giornale di bordo (`.panel.log`, che in cantiere mostra il
+pannello *Progetto*) e il pannello *Mare e meteo* (`.panel.weather`) stanno
+in una colonna a destra, `<div class="rail">`, che li impila uno sotto
+l'altro; lo stile è in `style.css` (`.rail`).
+
+### Input
+
+`main.js` distingue click e trascinamento: un rilascio entro circa 6 px dalla
+pressione è un click (sinistro = piazza; destro o `Shift` + click = rimuovi),
+oltre è un trascinamento che ruota (sinistro o destro) o sposta (`Shift` o
+tasto centrale) la camera. Il menu contestuale del canvas è disattivato. Le
+scorciatoie a una lettera vengono ignorate con `Ctrl`, `Cmd` o `Alt`
+premuti; frecce, `+`/`-` e `PagSu`/`PagGiù` muovono la camera. Il dettaglio
+dei comandi è nella [guida utente](guida-utente.md#muovere-la-camera).
+
 ## Electron
 
 `electron/main.js`:
@@ -195,7 +254,11 @@ pannelli piazzino pezzi. I pulsanti perdono il focus dopo il click, così
 - apre i link esterni nel browser di sistema;
 - gestisce i download OBJ/STL con finestra *Salva con nome* e apertura della
   cartella;
-- `F11` schermo intero, `F12` devtools;
+- su Windows e Linux nessuna barra dei menu, con `F11` schermo intero e
+  `F12` devtools;
+- su macOS il menu standard di sistema (menu dell'app con Esci/`Cmd+Q`,
+  Modifica, Vista con schermo intero e devtools, Finestra): senza, sparirebbero
+  `Cmd+Q`, `Cmd+H` e copia/incolla;
 - single-instance lock.
 
 Lo schema personalizzato è necessario: da `file://` Chromium blocca i moduli
@@ -203,11 +266,21 @@ ES per CORS, mentre `raft://` è trattato come origine sicura.
 
 ### Packaging
 
-`electron-builder` produce:
+`electron-builder` produce, per sistema:
 
-- `nsis` — installer per utente, cartella modificabile, scorciatoie desktop e
-  Start menu;
-- `portable` — singolo eseguibile autoestraente.
+| Sistema | Target | File |
+| --- | --- | --- |
+| Windows x64 | `nsis` | Installer per utente, cartella modificabile, scorciatoie desktop e Start menu. |
+| Windows x64 | `portable` | Singolo eseguibile autoestraente. |
+| macOS | `dmg` (arm64 + x64) | Immagine disco non firmata. |
+| Linux x64 | `AppImage` | Eseguibile unico per qualsiasi distribuzione. |
+| Linux x64 | `deb` | Pacchetto `raft-lab-3d` con voce nel menu delle applicazioni. |
+
+L'icona Windows è `build/icon.ico`; per macOS (`.icns`) e Linux
+electron-builder ricava le icone da `build/icon.png` (512×512). Ogni sistema
+compila i propri pacchetti: il workflow di release usa un runner Windows, uno
+macOS e uno Ubuntu e poi allega tutti i file alla release (vedi
+[installazione](installazione.md#release-automatica-su-github)).
 
 I file inclusi nell'asar sono solo `dist/`, `electron/`, `build/icon.png` e
 `package.json`. `three` è già bundlato da Vite, quindi non serve
@@ -231,7 +304,7 @@ In sviluppo (`import.meta.env.DEV`) è disponibile:
 
 ```js
 window.__raftlab = {
-  bloom, camera, controls, sky, waves, wind, ocean,
+  audio, bloom, camera, controls, sky, waves, wind, ocean,
   raft, state, applyEnv, toggleTest, renderer, scene
 };
 ```
@@ -242,6 +315,7 @@ Esempi:
 __raftlab.applyEnv({ windSpeed: 15 });
 __raftlab.toggleTest();
 __raftlab.raft.list.length;
+__raftlab.state.sim?.integrity();   // in prova: integrità delle legature
 ```
 
 In produzione l'oggetto non viene creato.
@@ -253,5 +327,6 @@ In produzione l'oggetto non viene creato.
 - Nuovi componenti (vedi [sviluppo](sviluppo.md)).
 - Qualità grafica selezionabile (la risoluzione è già adattiva).
 - Localizzazione della UI.
-- Test automatici per idrostatica e validazione griglia.
+- Test automatici per idrostatica, validazione griglia e resistenza
+  strutturale.
 - Pubblicazione web su GitHub Pages con `base: './'`.
