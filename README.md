@@ -13,6 +13,13 @@ resistenza e cede quando il mare la sollecita troppo.
 
 ![La zattera d'esempio in prova in mare al tramonto](docs/media/anteprima.jpg)
 
+> **English.** Raft Lab 3D is a 3D simulator for designing a raft and testing it on the open sea
+> with wind and waves. Every lashing has its own strength, so a storm can tear the raft apart.
+> It is written in JavaScript with Three.js, runs in the browser and ships as a desktop app for
+> Windows, macOS and Linux. Download it from
+> [Releases](https://github.com/gabrieleforestieri0912-lab/Raft_Simulator/releases/latest), or run
+> it from source with `npm ci` and `npm run dev`.
+
 ## In azione
 
 | Costruire | Provare in mare | Sfasciarsi in tempesta |
