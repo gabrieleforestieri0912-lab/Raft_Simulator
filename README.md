@@ -16,7 +16,8 @@ resistenza e cede quando il mare la sollecita troppo.
 > **English.** Raft Lab 3D is a 3D simulator for designing a raft and testing it on the open sea
 > with wind and waves. Every lashing has its own strength, so a storm can tear the raft apart.
 > It is written in JavaScript with Three.js, runs in the browser and ships as a desktop app for
-> Windows, macOS and Linux. Download it from
+> Windows, macOS and Linux. The interface is available in English and Italian: it follows the
+> system language and can be switched in Settings (`O` key or the ship's wheel button). Download it from
 > [Releases](https://github.com/gabrieleforestieri0912-lab/Raft_Simulator/releases/latest), or run
 > it from source with `npm ci` and `npm run dev`.
 
@@ -135,6 +136,11 @@ Il primo click nella pagina attiva l'audio (regola dei browser).
   i pezzi.
 - **Export OBJ + STL** dei modelli, con unità in metri e pelo dell'acqua a
   `y = 0`.
+- **Impostazioni** (tasto `O` o il pulsante col timone): lingua
+  dell'interfaccia (italiano o inglese), volumi separati di vento, mare ed
+  effetti, gabbiani e suoni dell'interfaccia on/off, qualità grafica,
+  velocità di rotazione della visuale e legenda dei comandi. Le scelte
+  restano salvate tra un avvio e l'altro.
 
 ## Comandi
 
@@ -154,6 +160,7 @@ Il primo click nella pagina attiva l'audio (regola dei browser).
 | `C` | Svuota la zattera |
 | `F` | Ricentra la camera |
 | `M` | Audio on/off |
+| `O` | Impostazioni (lingua, audio, grafica, comandi) |
 | `F11` / `F12` | Tutto schermo / strumenti di sviluppo (app desktop Windows e Linux) |
 | `Ctrl`+`Cmd`+`F` / `Cmd`+`Opt`+`I` | Tutto schermo / strumenti di sviluppo (app desktop macOS) |
 

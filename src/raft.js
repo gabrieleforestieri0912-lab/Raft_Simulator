@@ -32,15 +32,16 @@ export class RaftModel {
     return this.blocks.get(key(...cell));
   }
 
+  /** @returns [valido, codice del motivo, chiave del pezzo coinvolto] */
   validate([x, l, z]) {
-    if (Math.abs(x) > GRID_RADIUS || Math.abs(z) > GRID_RADIUS) return [false, 'fuori dalla griglia'];
-    if (l < 0) return [false, "sotto il livello dell'acqua"];
-    if (l > MAX_LEVEL) return [false, 'troppo in alto'];
-    if (this.blocks.has(key(x, l, z))) return [false, 'cella occupata'];
+    if (Math.abs(x) > GRID_RADIUS || Math.abs(z) > GRID_RADIUS) return [false, 'outOfGrid'];
+    if (l < 0) return [false, 'belowWater'];
+    if (l > MAX_LEVEL) return [false, 'tooHigh'];
+    if (this.blocks.has(key(x, l, z))) return [false, 'occupied'];
     if (l > 0) {
       const below = this.blocks.get(key(x, l - 1, z));
-      if (!below) return [false, 'serve un appoggio sotto'];
-      if (!below.spec.stackable) return [false, "non si puo' impilare sopra " + below.spec.label.toLowerCase()];
+      if (!below) return [false, 'noSupport'];
+      if (!below.spec.stackable) return [false, 'notStackable', below.spec.key];
     }
     return [true, ''];
   }
@@ -154,8 +155,8 @@ export class RaftModel {
       // Di lato a un pezzo rialzato: scendi fino al primo livello appoggiabile.
       while (cell[1] > 0 && !this.blocks.has(key(cell[0], cell[1] - 1, cell[2]))) cell[1]--;
     }
-    const [valid, reason] = this.validate(cell);
-    return { valid, reason, cell, baseY: this.targetBaseY(cell) };
+    const [valid, reason, reasonPart] = this.validate(cell);
+    return { valid, reason, reasonPart, cell, baseY: this.targetBaseY(cell) };
   }
 
   // -------------------------------------------------------------------------

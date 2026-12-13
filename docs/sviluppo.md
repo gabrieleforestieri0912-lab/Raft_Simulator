@@ -80,7 +80,11 @@ Non ci sono test automatici: la verifica minima è manuale e deve includere:
 ## Convenzioni
 
 - **ES modules** e JavaScript puro; niente TypeScript, niente framework UI.
-- Commenti e testi utente in **italiano**; nomi di codice in inglese.
+- Commenti in **italiano**; nomi di codice in inglese.
+- Ogni testo visibile all'utente va in `src/i18n.js`, **in italiano e in
+  inglese**, e si usa con `t('chiave')` (o `data-i18n` nell'HTML). I moduli di
+  calcolo restituiscono codici, non frasi: la traduzione la fa l'interfaccia.
+  Un nuovo componente richiede anche `comp.<key>.label` e `comp.<key>.hint`.
 - Una responsabilità per modulo; `main.js` orchestra, non implementa fisica o
   shader.
 - Le costanti "di design" vanno in `config.js` o `specs.js`, non sparse nel

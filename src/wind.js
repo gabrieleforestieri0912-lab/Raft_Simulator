@@ -2,6 +2,8 @@
 // La velocita' media e la direzione vengono dai controlli; raffiche e
 // "salti" di direzione sono rumore 1D a bassa frequenza.
 
+import { t } from './i18n.js';
+
 function hash1(n) {
   const s = Math.sin(n * 127.1) * 43758.5453;
   return s - Math.floor(s);
@@ -18,32 +20,17 @@ function fbm1(x) {
   return noise1(x) * 0.55 + noise1(x * 2.13 + 7.1) * 0.28 + noise1(x * 4.7 + 3.3) * 0.17;
 }
 
-/** Scala Beaufort con descrizione italiana. */
+/** Scala Beaufort con descrizione nella lingua attiva. */
 export function beaufort(speed) {
   const limits = [0.3, 1.6, 3.4, 5.5, 8.0, 10.8, 13.9, 17.2, 20.8, 24.5, 28.5, 32.7];
-  const names = [
-    'Calma',
-    'Bava di vento',
-    'Brezza leggera',
-    'Brezza tesa',
-    'Vento moderato',
-    'Vento teso',
-    'Vento fresco',
-    'Vento forte',
-    'Burrasca',
-    'Burrasca forte',
-    'Tempesta',
-    'Fortunale',
-    'Uragano',
-  ];
   let b = 0;
   while (b < limits.length && speed >= limits[b]) b++;
-  return { force: b, name: names[b] };
+  return { force: b, name: t('beaufort')[b] };
 }
 
-const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
+/** Punto cardinale (16 settori) nella lingua attiva: Ovest e' O o W. */
 export function compassName(deg) {
-  return COMPASS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
+  return t('compass.points')[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
 }
 
 /**

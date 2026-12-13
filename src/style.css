@@ -336,7 +336,7 @@ dd.bad {
   margin: 0 0 9px;
 }
 
-.ctl span {
+.ctl > span {
   display: flex;
   justify-content: space-between;
   font-size: 12.5px;
@@ -434,6 +434,14 @@ input[type='range']:focus-visible {
 .buttons {
   display: flex;
   gap: 8px;
+  margin-left: auto; /* resta a destra anche senza legenda */
+}
+
+.btn.icon-only {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
 }
 
 .btn,
@@ -550,6 +558,163 @@ body.testing .inventory {
 
 body.testing .inventory .tool {
   pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Impostazioni */
+.settings {
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--cloth);
+  font: 14px/1.4 var(--ui-font);
+}
+
+.settings::backdrop {
+  background: rgba(3, 12, 18, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.settings-card {
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 16px 20px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--glass-strong);
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+}
+
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.settings-head h2 {
+  margin: 0;
+  font: 600 21px/1.2 var(--log-font);
+}
+
+.settings-head .close {
+  padding: 3px 11px;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.settings-section {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.settings-section h3 {
+  margin: 0 0 9px;
+  font: 600 13px/1.2 var(--ui-font);
+  color: var(--brass-light);
+}
+
+.seg {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(239, 231, 212, 0.05);
+}
+
+.seg-btn {
+  flex: 1;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 13px var(--ui-font);
+  cursor: pointer;
+}
+
+.seg-btn:hover {
+  color: var(--cloth);
+}
+
+.seg-btn[aria-checked='true'] {
+  background: linear-gradient(#d8b25c, #a97f2f);
+  color: #1d1406;
+}
+
+.seg-btn:focus-visible {
+  outline: 2px solid var(--brass-light);
+  outline-offset: 1px;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 9px 0 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.toggle input {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  border-radius: 999px;
+  background: rgba(239, 231, 212, 0.2);
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.toggle input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--cloth);
+  transition: transform 0.15s;
+}
+
+.toggle input:checked {
+  background: var(--seaglass);
+}
+
+.toggle input:checked::after {
+  transform: translateX(14px);
+}
+
+.toggle input:focus-visible {
+  outline: 2px solid var(--brass-light);
+  outline-offset: 2px;
+}
+
+.note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.settings-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.settings-foot .btn.primary {
+  min-width: 120px;
 }
 
 @media (max-width: 1100px) {

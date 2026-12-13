@@ -8,8 +8,8 @@
  * risposta all'impulso generata al volo).
  *
  * Catena master:
- *   bus (ambiente / zattera / effetti / UI / gabbiani)
- *     -> master gain -> passa-alto 22 Hz -> DynamicsCompressor -> destination
+ *   bus (mare e vento dentro "ambiente" / zattera ed effetti dentro "fxMix" /
+ *        UI / gabbiani) -> master gain -> passa-alto 22 Hz -> DynamicsCompressor -> destination
  *   + mandata riverbero condivisa (ConvolverNode, coda ~2.2 s)
  *
  * Note di prestazioni:
@@ -28,6 +28,7 @@ const MAX_VOICES = 64;          // tetto assoluto di voci one-shot
 const AUTO_VOICE_LIMIT = 40;    // oltre questa soglia gli eventi automatici vengono saltati
 const PARAM_INTERVAL = 1 / 30;  // periodo di aggiornamento dei parametri continui (s)
 const EPS = 0.0001;             // valore minimo per le rampe esponenziali
+const WIND_LEVEL = 0.6;         // livello base del vento (prima era troppo presente)
 
 // --- Utilita' ----------------------------------------------------------------
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
@@ -86,6 +87,8 @@ export class AudioEngine {
 
     this._volume = 0.7;
     this._muted = false;
+    // Livelli per gruppo, regolabili dalle impostazioni.
+    this._mix = { wind: 1, sea: 1, effects: 1, gulls: true, ui: true };
     this._voices = 0;
 
     // Stato smussato (filtri esponenziali applicati in update)
@@ -157,6 +160,7 @@ export class AudioEngine {
       this._buildGraph();
       this._startAmbient();
       this._ready = true;
+      this._applyMix(true);
 
       if (resumeP) await resumeP;
     })();
@@ -194,6 +198,27 @@ export class AudioEngine {
   toggleMute() {
     this.setMuted(!this._muted);
     return this._muted;
+  }
+
+  /**
+   * Livelli dei gruppi di suoni (impostazioni).
+   * @param patch {wind, sea, effects: 0..1.5, gulls, ui: boolean}
+   */
+  setMix(patch) {
+    Object.assign(this._mix, patch);
+    this._applyMix();
+  }
+
+  _applyMix(instant = false) {
+    if (!this._ready) return;
+    const m = this._mix;
+    const T = this.ctx.currentTime;
+    const set = (param, v) => (instant ? param.setValueAtTime(v, T) : param.setTargetAtTime(v, T, 0.05));
+    set(this.windBus.gain, WIND_LEVEL * clamp(num(m.wind), 0, 1.5));
+    set(this.seaBus.gain, clamp(num(m.sea), 0, 1.5));
+    set(this.fxMix.gain, clamp(num(m.effects), 0, 1.5));
+    set(this.gullBus.gain, m.gulls ? 1 : 0);
+    set(this.uiBus.gain, m.ui ? 0.8 : 0);
   }
 
   /** Da chiamare ogni frame. Economico: nessuna creazione di nodi salvo eventi limitati. */
@@ -719,19 +744,27 @@ export class AudioEngine {
     // --- Bus ---
     this.ambientBus = this._gain(1.3);
     this.ambientBus.connect(this.master);
+    this.seaBus = this._gain(1);
+    this.seaBus.connect(this.ambientBus);
+    this.windBus = this._gain(WIND_LEVEL);
+    this.windBus.connect(this.ambientBus);
+
+    // zattera ed effetti: un solo volume per tutti
+    this.fxMix = this._gain(1);
+    this.fxMix.connect(this.master);
 
     // suoni automatici della zattera: attenuati e scuriti con la distanza
     this.raftBus = this._gain(1);
     this.raftTone = this._filter('lowpass', 16000, 0.5);
     this.raftBus.connect(this.raftTone);
-    this.raftTone.connect(this.master);
+    this.raftTone.connect(this.fxMix);
 
     // playSplash/playCreak: attenuazione con la distanza piu' morbida
     this.raftFxBus = this._gain(1);
-    this.raftFxBus.connect(this.master);
+    this.raftFxBus.connect(this.fxMix);
 
     this.sfxBus = this._gain(1);
-    this.sfxBus.connect(this.master);
+    this.sfxBus.connect(this.fxMix);
 
     this.uiBus = this._gain(0.8);
     this.uiBus.connect(this.master);
@@ -764,7 +797,7 @@ export class AudioEngine {
     this.rumbleSrc = this._loop(B.brownS, 0.98);
     this.rumbleLP = this._filter('lowpass', 260, 0.5);
     this.rumbleGain = this._gain(0);
-    this.rumbleSrc.connect(this.rumbleLP).connect(this.rumbleGain).connect(this.ambientBus);
+    this.rumbleSrc.connect(this.rumbleLP).connect(this.rumbleGain).connect(this.seaBus);
 
     // --- Oceano: "wash" delle onde che si frangono (rosa, passa-banda) ---
     this.washSrc = this._loop(B.pinkS, 1.0);
@@ -776,26 +809,26 @@ export class AudioEngine {
     this.washGain = this._gain(0);
     this.washPan = this._panner(0);
     this.washSrc.connect(this.washBP).connect(this.washShelf)
-      .connect(this.washGain).connect(this.washPan).connect(this.ambientBus);
+      .connect(this.washGain).connect(this.washPan).connect(this.seaBus);
 
     // --- Oceano: schiuma/creste (bianco, banda alta) ---
     this.foamSrc = this._loop(B.whiteS, 1.0);
     this.foamHP = this._filter('highpass', 2500, 0.7);
     this.foamLP = this._filter('lowpass', 9000, 0.7);
     this.foamGain = this._gain(0);
-    this.foamSrc.connect(this.foamHP).connect(this.foamLP).connect(this.foamGain).connect(this.ambientBus);
+    this.foamSrc.connect(this.foamHP).connect(this.foamLP).connect(this.foamGain).connect(this.seaBus);
 
     // --- Vento: sibilo (rosa, passa-banda mobile) ---
     this.windSrc = this._loop(B.pinkS, 1.04);
     this.windBP = this._filter('bandpass', 500, 1.0);
     this.windGain = this._gain(0);
-    this.windSrc.connect(this.windBP).connect(this.windGain).connect(this.ambientBus);
+    this.windSrc.connect(this.windBP).connect(this.windGain).connect(this.windBus);
 
     // --- Vento: corpo grave (marrone, passa-basso) ---
     this.windBodySrc = this._loop(B.brownS, 1.03);
     this.windBodyLP = this._filter('lowpass', 380, 0.6);
     this.windBodyGain = this._gain(0);
-    this.windBodySrc.connect(this.windBodyLP).connect(this.windBodyGain).connect(this.ambientBus);
+    this.windBodySrc.connect(this.windBodyLP).connect(this.windBodyGain).connect(this.windBus);
 
     // --- Vento: fischio tonale (bianco in due passa-banda strettissimi) ---
     this.whistleSrc = this._loop(B.whiteM, 0.97);
@@ -805,7 +838,7 @@ export class AudioEngine {
     this.whistleGain = this._gain(0);
     this.whistleSrc.connect(this.whistleBP1).connect(this.whistleGain);
     this.whistleSrc.connect(this.whistleBP2).connect(this.whistleG2).connect(this.whistleGain);
-    this.whistleGain.connect(this.ambientBus);
+    this.whistleGain.connect(this.windBus);
 
     // --- Vela: rumore modulato in ampiezza da impulsi 8..14 Hz ---
     this.flapSrc = this._loop(B.pinkM, 1.0);
@@ -917,7 +950,7 @@ export class AudioEngine {
     // --- Gabbiani ---
     this._gullTimer -= dt;
     if (this._gullTimer <= 0) {
-      if (s.wind < 12 && !busy) {
+      if (s.wind < 12 && !busy && this._mix.gulls) {
         this._gullBout(t + 0.05);
         this._gullTimer = rand(15, 45);
       } else {
@@ -1027,7 +1060,7 @@ export class AudioEngine {
 
     const wk = clamp((eff - 10) / 8);
     const whistleAmt = wk * wk * clamp(0.6 + 0.6 * this._whistleWalk, 0, 1);
-    set(this.whistleGain.gain, 3.0 * whistleAmt, 0.25);
+    set(this.whistleGain.gain, 1.8 * whistleAmt, 0.25);
     const f1 = 750 + 650 * wn + 160 * this._whistleWalk;
     set(this.whistleBP1.frequency, f1, 0.3);
     set(this.whistleBP2.frequency, f1 * 1.52 + 40 * Math.sin(this._time * 0.4), 0.3);
@@ -1390,99 +1423,229 @@ export class AudioEngine {
     this._track([n, osc], [lp, env, oEnv, pn], t + 0.6);
   }
 
-  /** Serie di richiami di gabbiano ("kyow kyow"), a volte con risposta. */
+  // ---------------------------------------------------------------------------
+  // Gabbiani
+  //
+  // Un richiamo vero non e' un tono pulito: la voce trema in modo irregolare,
+  // e' rauca (a tratti la frequenza si dimezza), ha un soffio d'aria, un
+  // attacco secco e spesso un "salto" di tono a meta'. Ogni gabbiano ha la sua
+  // voce (altezza, formanti, raucedine) e si sposta mentre chiama.
+  // ---------------------------------------------------------------------------
+
+  /** Voce e posizione di un gabbiano. `near`: un secondo gabbiano che risponde. */
+  _makeGull(near = null) {
+    return {
+      f0: near ? near.f0 * rand(0.85, 1.18) : rand(640, 940),
+      f1: rand(1500, 2150), // formanti propri
+      f2: rand(2600, 3500),
+      rasp: rand(0.25, 0.6), // quanto e' rauco
+      breath: rand(0.12, 0.3), // soffio d'aria
+      dist: near ? rand(0.45, 1) : rand(0.25, 1),
+      pan0: near ? clamp(-near.pan0 * rand(0.4, 1) + rand(-0.2, 0.2), -0.9, 0.9) : rand(-0.85, 0.85),
+      drift: rand(-0.25, 0.25), // spostamento stereo al secondo (vola)
+      start: null,
+    };
+  }
+
+  /** Serie di richiami di un gabbiano, a volte con la risposta di un altro. */
   _gullBout(t0) {
-    const pan = rand(-0.85, 0.85);
-    const dist = rand(0.35, 1);
-    const laugh = Math.random() < 0.3;
-    const n = randInt(2, 5);
-    let f0 = rand(720, 980);
+    const g = this._makeGull();
+    const kind = Math.random();
     let tt = t0;
-    for (let i = 0; i < n; i++) {
-      const dur = laugh ? rand(0.12, 0.2) : rand(0.22, 0.36);
-      this._gullCall(tt, f0 * (1 - 0.035 * i), dur, clamp(pan + rand(-0.05, 0.05), -1, 1), dist,
-        i === 0 ? 1 : rand(0.75, 1));
-      tt += dur + (laugh ? rand(0.04, 0.09) : rand(0.08, 0.22));
+    if (kind < 0.35) {
+      // "Long call": uno o due lamenti lunghi, poi una risata che accelera e scende.
+      for (let i = randInt(1, 2); i > 0; i--) {
+        const dur = rand(0.38, 0.62);
+        this._gullCall(tt, g, 'long', dur, g.f0 * rand(0.97, 1.04), rand(0.85, 1));
+        tt += dur + rand(0.1, 0.24);
+      }
+      let gap = rand(0.15, 0.22);
+      let f = g.f0 * rand(1.0, 1.1);
+      const n = randInt(4, 8);
+      for (let i = 0; i < n; i++) {
+        const dur = rand(0.09, 0.15);
+        this._gullCall(tt, g, 'ha', dur, f, rand(0.6, 0.9) * (1 - i * 0.05));
+        tt += dur + gap;
+        gap *= rand(0.8, 0.93);
+        f *= rand(0.95, 0.99);
+      }
+    } else if (kind < 0.8) {
+      // Allarme: due-cinque "kyow" a intervalli irregolari.
+      const n = randInt(2, 5);
+      for (let i = 0; i < n; i++) {
+        const dur = rand(0.2, 0.36);
+        const shape = Math.random() < 0.75 ? 'kyow' : 'keeah';
+        this._gullCall(tt, g, shape, dur, g.f0 * rand(0.93, 1.07), i === 0 ? 1 : rand(0.65, 1));
+        tt += dur + rand(0.08, 0.32);
+      }
+    } else {
+      // Uno o due richiami isolati, di solito lontani.
+      g.dist = Math.max(g.dist, rand(0.55, 1));
+      for (let i = randInt(1, 2); i > 0; i--) {
+        const dur = rand(0.25, 0.45);
+        this._gullCall(tt, g, Math.random() < 0.6 ? 'kyow' : 'long', dur, g.f0 * rand(0.95, 1.05), rand(0.7, 1));
+        tt += dur + rand(0.3, 0.8);
+      }
     }
-    // secondo gabbiano che risponde
+    // Un secondo gabbiano risponde.
     if (Math.random() < 0.3) {
-      const pan2 = clamp(-pan * rand(0.5, 1), -1, 1);
-      const dist2 = rand(0.5, 1);
-      f0 *= rand(0.9, 1.15);
-      tt += rand(0.4, 1.5);
-      const m = randInt(1, 3);
-      for (let i = 0; i < m; i++) {
-        const dur = rand(0.22, 0.34);
-        this._gullCall(tt, f0 * (1 - 0.03 * i), dur, pan2, dist2, rand(0.7, 1));
-        tt += dur + rand(0.1, 0.22);
+      const g2 = this._makeGull(g);
+      tt += rand(0.3, 1.4);
+      for (let i = randInt(1, 3); i > 0; i--) {
+        const dur = rand(0.2, 0.34);
+        this._gullCall(tt, g2, 'kyow', dur, g2.f0 * rand(0.95, 1.05), rand(0.65, 1));
+        tt += dur + rand(0.1, 0.28);
       }
     }
   }
 
-  /** Singolo richiamo: oscillatore ricco + vibrato + ruvidezza + formanti. */
-  _gullCall(t, f0, dur, pan, dist, amp) {
+  /** Andamento dell'altezza (moltiplicatore di f) lungo il richiamo, n punti. */
+  _gullContour(shape, n) {
+    const c = new Float32Array(n);
+    const ease = (x) => x * x * (3 - 2 * x);
+    const peakAt = rand(0.15, 0.28);
+    const top = rand(1.06, 1.14);
+    const end = rand(0.56, 0.7);
+    const brk = Math.random() < 0.6 ? rand(0.42, 0.7) : 2; // salto di tono ("yodel")
+    for (let i = 0; i < n; i++) {
+      const x = i / (n - 1);
+      let v;
+      if (shape === 'long') {
+        // sale, tiene con un'ondulazione lenta, poi cala
+        v = x < 0.12 ? lerp(0.74, 1.0, ease(x / 0.12)) : x < 0.75 ? 1.0 + 0.035 * Math.sin(x * 9 + 1.3) : lerp(1.0, 0.74, ease((x - 0.75) / 0.25));
+        if (x > brk - 0.25 && x < brk) v *= 1.07;
+      } else if (shape === 'ha') {
+        v = x < 0.3 ? lerp(0.86, 1.05, ease(x / 0.3)) : lerp(1.05, 0.8, ease((x - 0.3) / 0.7));
+      } else if (shape === 'keeah') {
+        v = x < 0.7 ? lerp(0.7, 1.15, ease(x / 0.7)) : lerp(1.15, 1.0, ease((x - 0.7) / 0.3));
+      } else {
+        // "kyow": salita rapida, poi lunga discesa con un gradino
+        v = x < peakAt ? lerp(0.7, top, Math.sqrt(x / peakAt)) : lerp(top, end, ease((x - peakAt) / (1 - peakAt)));
+        if (x > brk) v *= 0.91;
+      }
+      c[i] = v;
+    }
+    // piccole irregolarita' smussate
+    let w = 0;
+    for (let i = 0; i < n; i++) {
+      w = w * 0.7 + rand(-0.012, 0.012);
+      c[i] *= 1 + w;
+    }
+    return c;
+  }
+
+  /** Inviluppo d'ampiezza: attacco secco, corpo che trema un po', coda. */
+  _gullEnvelope(shape, n, dur) {
+    const e = new Float32Array(n);
+    const att = clamp(0.018 / dur, 0.04, 0.2);
+    const rel = shape === 'ha' ? 0.45 : 0.28;
+    let w = 0;
+    for (let i = 0; i < n; i++) {
+      const x = i / (n - 1);
+      w = w * 0.6 + rand(-0.09, 0.09);
+      let v = x < att ? x / att : x > 1 - rel ? Math.pow((1 - x) / rel, 1.6) : 1;
+      if (x >= att && x <= 1 - rel) v *= 0.88 + 0.12 * Math.cos((x - att) * 5) + w;
+      e[i] = clamp(v, 0, 1.1);
+    }
+    e[0] = 0;
+    e[n - 1] = 0;
+    return e;
+  }
+
+  /** Singolo richiamo. */
+  _gullCall(t, g, shape, dur, f, amp) {
     const ctx = this.ctx;
+    const B = this.buf;
+    if (g.start === null) g.start = t;
+    const pan = clamp(g.pan0 + g.drift * (t - g.start), -0.95, 0.95);
+    const N = 64;
+    const contour = this._gullContour(shape, N);
+    const fMain = contour.map((v) => v * f);
+    const fSub = contour.map((v) => v * f * 0.5);
+
+    // Voce: oscillatore ricco di armoniche + sub-armonica (raucedine).
     const osc = ctx.createOscillator();
     osc.setPeriodicWave(this._gullWave);
-    const fq = osc.frequency;
-    if (Math.random() < 0.7) {
-      // "kyow": salita rapida, poi lunga discesa
-      const peakT = t + dur * rand(0.18, 0.3);
-      fq.setValueAtTime(f0 * 0.72, t);
-      fq.exponentialRampToValueAtTime(f0 * 1.12, peakT);
-      fq.exponentialRampToValueAtTime(f0 * 0.6, t + dur);
-    } else {
-      // variante ascendente "kee-ah"
-      fq.setValueAtTime(f0 * 0.7, t);
-      fq.exponentialRampToValueAtTime(f0 * 1.15, t + dur * 0.7);
-      fq.exponentialRampToValueAtTime(f0 * 1.0, t + dur);
+    osc.frequency.setValueCurveAtTime(fMain, t, dur);
+    const sub = ctx.createOscillator();
+    sub.setPeriodicWave(this._gullWave);
+    sub.frequency.setValueCurveAtTime(fSub, t, dur);
+
+    // Tremolio irregolare dell'altezza: rumore lento invece di un vibrato regolare.
+    const jit = this._noiseSrc(B.brownM);
+    const jitLP = this._filter('lowpass', 16, 0.7);
+    const jitMain = this._gain(f * 0.22);
+    const jitSub = this._gain(f * 0.11);
+    jit.connect(jitLP);
+    jitLP.connect(jitMain).connect(osc.frequency);
+    jitLP.connect(jitSub).connect(sub.frequency);
+
+    // Raucedine: modulazione d'ampiezza da rumore (non da un oscillatore fisso).
+    const am = this._gain(1 - g.rasp * 0.45);
+    const raspSrc = this._noiseSrc(B.whiteM);
+    const raspBP = this._filter('bandpass', rand(70, 110), 0.8);
+    const raspDepth = this._gain(g.rasp * 32);
+    raspSrc.connect(raspBP).connect(raspDepth).connect(am.gain);
+    osc.connect(am);
+    const subGain = this._gain(0);
+    sub.connect(subGain).connect(am);
+    if (shape !== 'ha') {
+      const peakSub = g.rasp * rand(0.3, 0.6);
+      subGain.gain.setValueAtTime(0, t);
+      subGain.gain.linearRampToValueAtTime(peakSub, t + dur * rand(0.25, 0.4));
+      subGain.gain.linearRampToValueAtTime(0, t + dur * 0.85);
     }
 
-    // vibrato
-    const vib = ctx.createOscillator();
-    vib.type = 'sine';
-    vib.frequency.value = rand(6, 9);
-    const vibDepth = this._gain(f0 * 0.025);
-    vib.connect(vibDepth).connect(fq);
-
-    // ruvidezza (modulazione d'ampiezza veloce)
-    const rough = ctx.createOscillator();
-    rough.type = 'sine';
-    rough.frequency.value = rand(55, 80);
-    const roughDepth = this._gain(0.35);
-    const am = this._gain(0.65);
-    rough.connect(roughDepth).connect(am.gain);
-    osc.connect(am);
-
-    // formanti
+    // Formanti della gola e del becco.
     const mix = this._gain(1);
-    const bp1 = this._filter('bandpass', rand(1700, 2100), 3);
-    const bp2 = this._filter('bandpass', rand(2800, 3300), 4);
+    const bp1 = this._filter('bandpass', g.f1, 2.5);
+    const bp2 = this._filter('bandpass', g.f2, 3.5);
     const g2 = this._gain(0.5);
-    const lpBody = this._filter('lowpass', 1200, 0.7);
-    const gBody = this._gain(0.35);
+    const lpBody = this._filter('lowpass', 1300, 0.7);
+    const gBody = this._gain(0.3);
     am.connect(bp1).connect(mix);
     am.connect(bp2).connect(g2).connect(mix);
     am.connect(lpBody).connect(gBody).connect(mix);
 
-    // inviluppo e distanza
+    // Soffio d'aria nella banda alta.
+    const breath = this._noiseSrc(B.whiteM);
+    const breathBP = this._filter('bandpass', g.f2 * rand(0.9, 1.1), 1.4);
+    const breathGain = this._gain(g.breath * 1.3);
+    breath.connect(breathBP).connect(breathGain).connect(mix);
+
+    // Inviluppo, distanza, posizione.
     const env = this._gain(0);
-    const air = this._filter('lowpass', lerp(6000, 2500, dist), 0.7);
+    const air = this._filter('lowpass', lerp(7000, 2400, g.dist), 0.7);
     const pn = this._panner(pan);
     mix.connect(env).connect(air).connect(pn).connect(this.gullBus);
+    const peak = Math.max(0.001, 0.1 * amp * lerp(1, 0.35, g.dist));
+    const envCurve = this._gullEnvelope(shape, N, dur).map((v) => v * peak);
+    // Il guadagno parte gia' da 0: niente altri eventi nell'intervallo della curva.
+    env.gain.setValueCurveAtTime(envCurve, t, dur);
 
-    const peak = Math.max(0.001, 0.11 * amp * lerp(1, 0.4, dist));
-    env.gain.setValueAtTime(0, t);
-    env.gain.linearRampToValueAtTime(peak, t + 0.025);
-    env.gain.linearRampToValueAtTime(peak * 0.8, t + dur * 0.6);
-    env.gain.exponentialRampToValueAtTime(EPS, t + dur);
+    // Attacco secco ("k") all'inizio dei richiami brevi.
+    const srcs = [osc, sub, jit, raspSrc, breath];
+    const nodes = [jitLP, jitMain, jitSub, am, raspBP, raspDepth, subGain, mix, bp1, bp2, g2, lpBody, gBody,
+      breathBP, breathGain, env, air, pn];
+    if (shape !== 'long') {
+      const click = this._noiseSrc(B.whiteM);
+      const clickHP = this._filter('highpass', 2200, 0.7);
+      const clickEnv = this._gain(0);
+      clickEnv.gain.setValueAtTime(0, t);
+      clickEnv.gain.linearRampToValueAtTime(peak * 0.25, t + 0.002);
+      clickEnv.gain.exponentialRampToValueAtTime(EPS, t + 0.014);
+      click.connect(clickHP).connect(clickEnv).connect(air);
+      click.start(t, Math.random() * 3);
+      srcs.push(click);
+      nodes.push(clickHP, clickEnv);
+    }
 
     osc.start(t);
-    vib.start(t);
-    rough.start(t);
-    this._track([osc, vib, rough],
-      [vibDepth, roughDepth, am, mix, bp1, bp2, g2, lpBody, gBody, env, air, pn],
-      t + dur + 0.05);
+    sub.start(t);
+    jit.start(t, Math.random() * 3);
+    raspSrc.start(t, Math.random() * 3);
+    breath.start(t, Math.random() * 3);
+    this._track(srcs, nodes, t + dur + 0.05);
   }
 
   // ===========================================================================

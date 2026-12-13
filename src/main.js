@@ -21,13 +21,18 @@ import { RaftSim } from './physics/RaftSim.js';
 import { countJoints } from './physics/structure.js';
 import { Wind } from './wind.js';
 import { Spray } from './spray.js';
-import { SimUI } from './ui.js';
+import { SimUI, partLabel } from './ui.js';
+import { SettingsPanel } from './settingsPanel.js';
+import { settings } from './settings.js';
+import { setLanguage, t as tr } from './i18n.js';
 import { exportRaft } from './exporter.js';
 import { AudioEngine } from './audio/AudioEngine.js';
 
 // ---------------------------------------------------------------------------
 // Renderer, scena, camera
 // ---------------------------------------------------------------------------
+setLanguage(settings.get('language'));
+
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 // Risoluzione adattiva: parte alta e scende se il computer non tiene i 45 fps.
@@ -50,7 +55,7 @@ const controls = new OrbitControls(camera, canvas);
 // tasto centrale spostano. Funziona con mouse, touchpad e touch.
 controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
-controls.rotateSpeed = 0.8;
+controls.rotateSpeed = settings.get('rotateSpeed');
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.minDistance = 2.5;
@@ -160,6 +165,7 @@ const ui = new SimUI({
   loadExample,
   envChange: applyEnv,
   toggleMute,
+  openSettings: () => settingsPanel.open(),
 });
 
 function applyEnv(patch) {
@@ -244,7 +250,8 @@ function placeSelected() {
     audio.playError();
     const now = performance.now();
     if (now - state.lastError > 1500) {
-      ui.toast(`Non si può piazzare qui: ${t.reason}.`, { error: true, duration: 2.5 });
+      const reason = tr(`reason.${t.reason}`, { part: t.reasonPart ? partLabel(t.reasonPart).toLowerCase() : '' });
+      ui.toast(tr('toast.cantPlace', { reason }), { error: true, duration: 2.5 });
       state.lastError = now;
     }
     return;
@@ -274,7 +281,7 @@ function clearAll() {
   raft.clear();
   refreshProject();
   audio.playRemove('log');
-  ui.toast('Zattera svuotata. Si riparte da zero.');
+  ui.toast(tr('toast.cleared'));
 }
 
 function loadExample() {
@@ -291,7 +298,7 @@ function loadExample() {
   raft.load(list);
   refreshProject();
   audio.playPlace('log');
-  ui.toast("<strong>Zattera d'esempio</strong>\nPremi Spazio per metterla alla prova in mare.");
+  ui.toast(tr('toast.example'));
 }
 
 // ---------------------------------------------------------------------------
@@ -301,7 +308,7 @@ function toggleTest() {
   if (state.mode === 'test') return stopTest();
   if (!raft.blocks.size) {
     audio.playError();
-    ui.toast('Aggiungi almeno un componente prima della prova.', { error: true });
+    ui.toast(tr('toast.needPiece'), { error: true });
     return;
   }
   state.mode = 'test';
@@ -329,7 +336,7 @@ function toggleTest() {
   ui.setTesting(true);
   audio.playTestStart();
   const r = state.staticResult;
-  ui.toast(`<strong>In mare aperto</strong>\nPrevisione: ${r.label.toLowerCase()}. Vento e onde fanno il resto.`);
+  ui.toast(tr('toast.atSea', { forecast: tr(`flot.${r.code}.label`).toLowerCase() }));
 }
 
 function stopTest() {
@@ -400,15 +407,13 @@ function updateTest(dt, windVec) {
       }
       if (!t.announced.firstBreak) {
         t.announced.firstBreak = true;
-        ui.toast(
-          '<strong>Una legatura ha ceduto</strong>\nLe onde piegano la zattera più di quanto le corde reggano.',
-          { error: true, duration: 5 },
-        );
+        ui.toast(tr('toast.firstBreak'), { error: true, duration: 5 });
       }
     } else if (e.type === 'detach' && t.time - t.lastDetachToast > 2.5) {
       t.lastDetachToast = t.time;
-      const what = e.count > 1 ? `${e.label} e altri ${e.count - 1} pezzi` : e.label;
-      ui.toast(`<strong>Si è staccato: ${what.toLowerCase()}</strong>\nOra va alla deriva per conto suo.`, {
+      const label = partLabel(e.kind);
+      const what = e.count > 1 ? tr('toast.detachedMany', { label, n: e.count - 1 }) : label;
+      ui.toast(tr('toast.detached', { what: what.toLowerCase() }), {
         error: true,
         duration: 4,
       });
@@ -439,35 +444,24 @@ function updateTest(dt, windVec) {
     if (status === 'capsized' && !t.announced.capsized) {
       t.announced.capsized = true;
       audio.playCapsize();
-      ui.toast('<strong>Si è ribaltata!</strong>\nBaricentro troppo alto o base troppo stretta.', { error: true, duration: 6 });
+      ui.toast(tr('toast.capsized'), { error: true, duration: 6 });
     }
     if (status === 'sinking' && !t.announced.sinking) {
       t.announced.sinking = true;
       audio.playSink();
-      ui.toast('<strong>Sta affondando</strong>\nLa spinta non regge il peso: servono più galleggianti.', { error: true, duration: 6 });
+      ui.toast(tr('toast.sinking'), { error: true, duration: 6 });
     }
     if (status === 'wrecked' && !t.announced.wrecked) {
       t.announced.wrecked = true;
       audio.playCapsize();
-      ui.toast(
-        "<strong>La zattera è andata in pezzi</strong>\nIl mare l'ha smontata. Più larghezza e un ponte di assi distribuiscono i carichi.",
-        { error: true, duration: 7 },
-      );
+      ui.toast(tr('toast.wrecked'), { error: true, duration: 7 });
     }
     t.status = status;
   }
   return { att, waterHere };
 }
 
-const STATUS_TEXT = {
-  float: ['Galleggia', 'La zattera tiene il mare. Prova ad aumentare vento e onde.'],
-  heeling: ['Sbanda', 'Sbandamento forte: allarga la base o abbassa i pesi.'],
-  damaged: ['Danneggiata', 'Alcune legature hanno ceduto. Un ponte di assi sopra i tronchi irrigidisce la struttura.'],
-  wrecked: ['Sfasciata', 'Le onde l’hanno fatta a pezzi. Torna al cantiere: la ricostruisci com’era.'],
-  capsized: ['Ribaltata', 'Si è capovolta. Torna al cantiere e abbassa il baricentro.'],
-  sinking: ['Affonda', 'Il peso supera la spinta: aggiungi tronchi, barili o galleggianti.'],
-  sunk: ['Affondata', 'È sul fondo. Torna al cantiere per ricostruire.'],
-};
+// I testi degli stati sono in i18n.js (status.<chiave>).
 
 // ---------------------------------------------------------------------------
 // Picking e ghost
@@ -553,10 +547,10 @@ function exportModel() {
   try {
     const { stem, triangles } = exportRaft(raft.list);
     audio.playClick();
-    ui.toast(`<strong>Modello esportato</strong>\n${stem}.obj e ${stem}.stl · ${triangles} triangoli`, { duration: 6 });
+    ui.toast(tr('toast.exported', { stem, triangles }), { duration: 6 });
   } catch (e) {
     audio.playError();
-    ui.toast(`Esportazione non riuscita: ${e.message}`, { error: true });
+    ui.toast(tr('toast.exportFailed', { error: e.message }), { error: true });
   }
 }
 
@@ -619,6 +613,10 @@ window.addEventListener('blur', () => state.keysHeld.clear());
 window.addEventListener('keydown', (e) => {
   unlockAudio();
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (settingsPanel.isOpen) {
+    if (e.key.toLowerCase() === 'o' && e.target.tagName !== 'INPUT') settingsPanel.close();
+    return;
+  }
   if (e.target.tagName === 'INPUT' && e.key.startsWith('Arrow')) return;
   const k = e.key.toLowerCase();
   if (ORBIT_KEYS.has(k)) {
@@ -653,6 +651,9 @@ window.addEventListener('keydown', (e) => {
       break;
     case 'm':
       toggleMute();
+      break;
+    case 'o':
+      settingsPanel.open();
       break;
     case 'x':
     case 'delete':
@@ -746,8 +747,8 @@ const _zero = new THREE.Vector3();
 
 const perf = { acc: 0, frames: 0, cooldown: 3 };
 function adaptQuality(rawDt) {
-  // Ignora i salti dovuti a scheda nascosta / finestra ridotta a icona.
-  if (rawDt > 0.25) return;
+  // Solo in modalita' automatica; ignora i salti dovuti a scheda nascosta.
+  if (settings.get('quality') !== 'auto' || rawDt > 0.25) return;
   perf.acc += rawDt;
   perf.frames++;
   perf.cooldown -= rawDt;
@@ -865,10 +866,8 @@ function frame() {
       heading = THREE.MathUtils.radToDeg(Math.atan2(bow.x, -bow.z));
       const t = state.test;
       const sp = Math.hypot(body.vel.x, body.vel.z);
-      const [label, message] = STATUS_TEXT[t.status];
       ui.updateLive({
-        state: label,
-        message,
+        status: t.status,
         time: t.time,
         speed: sp,
         course: (THREE.MathUtils.radToDeg(Math.atan2(body.vel.x, -body.vel.z)) + 360) % 360,
@@ -892,6 +891,46 @@ function frame() {
 }
 
 // ---------------------------------------------------------------------------
+// Impostazioni
+// ---------------------------------------------------------------------------
+const settingsPanel = new SettingsPanel({
+  onOpen: () => {
+    state.keysHeld.clear();
+    state.press = null;
+    audio.playClick();
+  },
+});
+
+function setQuality(q) {
+  pixelRatio = q === 'low' ? Math.min(0.7, MAX_PIXEL_RATIO) : MAX_PIXEL_RATIO;
+  renderer.setPixelRatio(pixelRatio);
+  perf.acc = 0;
+  perf.frames = 0;
+  perf.cooldown = 2;
+  onResize();
+}
+
+/** Applica le impostazioni cambiate (o tutte, all'avvio). */
+function applySettings(patch) {
+  if ('language' in patch) setLanguage(patch.language);
+  if (['windVolume', 'seaVolume', 'effectsVolume', 'gulls', 'uiSounds'].some((k) => k in patch)) {
+    const v = settings.values;
+    audio.setMix({ wind: v.windVolume, sea: v.seaVolume, effects: v.effectsVolume, gulls: v.gulls, ui: v.uiSounds });
+  }
+  if ('quality' in patch) setQuality(patch.quality);
+  if ('rotateSpeed' in patch) controls.rotateSpeed = patch.rotateSpeed;
+  if ('showKeys' in patch) ui.setKeysVisible(patch.showKeys);
+}
+let shownLanguage = settings.get('language');
+settings.onChange((patch) => {
+  applySettings(patch);
+  if ('language' in patch && patch.language !== shownLanguage) {
+    shownLanguage = patch.language;
+    ui.toast(tr('toast.language'), { duration: 2 });
+  }
+});
+
+// ---------------------------------------------------------------------------
 // Avvio
 // ---------------------------------------------------------------------------
 function start() {
@@ -906,21 +945,20 @@ function start() {
   rebuildGhost();
   refreshProject();
   ui.setMuted(false);
+  applySettings(settings.values);
   onResize();
   // Il mare parte gia' formato.
   for (let i = 0; i < 40; i++) waves.update(0.5);
   waves.calm = 1;
   ui.doneLoading();
-  ui.toast("<strong>Benvenuto a bordo</strong>\nScegli un pezzo, punta l'acqua e clicca. Il primo click attiva anche l'audio.", {
-    duration: 7,
-  });
+  ui.toast(tr('toast.welcome'), { duration: 7 });
   clock.start();
   requestAnimationFrame(frame);
 }
 
 // Accesso di debug dalla console durante lo sviluppo.
 if (import.meta.env.DEV) {
-  window.__raftlab = { audio, bloom, camera, controls, sky, waves, wind, ocean, raft, state, applyEnv, toggleTest, renderer, scene };
+  window.__raftlab = { audio, settings, settingsPanel, bloom, camera, controls, sky, waves, wind, ocean, raft, state, applyEnv, toggleTest, renderer, scene };
 }
 
 // Lascia disegnare la schermata di caricamento prima del lavoro pesante.

@@ -56,6 +56,17 @@ scarica `mac-arm64`; con "Processore Intel" scarica `mac-x64`.
 - Su Debian, Ubuntu e Mint puoi usare invece il pacchetto `.deb`:
   `sudo apt install ./RaftLab3D-<versione>-amd64.deb`.
 
+### Come cambio lingua?
+
+Apri le impostazioni con il tasto `O` o con il pulsante col timone in basso a
+destra e scegli **Italiano** o **English**. Al primo avvio l'app usa la
+lingua del sistema; la scelta resta salvata.
+
+### Il vento è troppo forte, o non voglio i gabbiani
+
+Nelle impostazioni (`O`) ci sono volumi separati per vento, mare ed effetti
+della zattera, più gli interruttori per gabbiani e suoni dell'interfaccia.
+
 ### Non sento l'audio
 
 I browser richiedono un gesto dell'utente prima di avviare l'audio: clicca
@@ -68,6 +79,7 @@ audio.
 - La risoluzione si adatta da sola; se gli fps restano bassi, chiudi altre app
   con WebGL.
 - Riduci la dimensione della finestra.
+- Nelle impostazioni (`O`) scegli la qualità grafica **Bassa**.
 - Su GPU integrate la prima apertura può richiedere 1–2 secondi per le
   texture.
 - Abbassa il volume: la sintesi audio procedurale usa CPU.

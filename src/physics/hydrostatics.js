@@ -37,6 +37,8 @@ function submergedVolume(blocks, draft) {
 export function emptyResult() {
   return {
     status: 'empty',
+    // code: chiave del testo da mostrare (tradotto dall'interfaccia).
+    code: 'empty',
     label: 'Nessun blocco',
     message: 'Aggiungi componenti per iniziare.',
     mass: 0,
@@ -75,7 +77,7 @@ export function evaluateFlotation(blocks) {
   r.draftRatio = maxVolume ? required / maxVolume : 99;
 
   if (maxVolume <= 0) {
-    Object.assign(r, { status: 'sink', label: 'Affonda', message: 'Nessun volume stagno: la zattera non ha spinta.', draft: maxTop });
+    Object.assign(r, { status: 'sink', code: 'noVolume', label: 'Affonda', message: 'Nessun volume stagno: la zattera non ha spinta.', draft: maxTop });
     return r;
   }
 
@@ -92,6 +94,7 @@ export function evaluateFlotation(blocks) {
     r.status = 'stable';
   } else {
     r.status = 'sink';
+    r.code = 'overweight';
     r.label = 'Affonda';
     r.message = 'La massa supera la spinta massima: aggiungi galleggianti.';
   }
@@ -198,13 +201,16 @@ export function evaluateFlotation(blocks) {
   if (r.status !== 'sink') {
     if (minGm <= 0 || Math.abs(heel) > MAX_HEEL_DEG || Math.abs(pitch) > MAX_HEEL_DEG) {
       r.status = 'capsize';
+      r.code = 'capsize';
       r.label = 'Si ribalta';
       r.message = 'GM negativo o sbandamento eccessivo: abbassa o centra i pesi.';
     } else if (minGm < MIN_GM_STABLE) {
       r.status = 'unstable';
+      r.code = 'unstable';
       r.label = 'Instabile';
       r.message = 'Galleggia ma rolla molto: allarga la base.';
     } else {
+      r.code = r.balanced ? 'balanced' : 'offCenter';
       r.label = r.balanced ? 'Bilanciata' : 'Galleggia';
       r.message = r.balanced ? 'Assetto corretto.' : "Galleggia, ma il baricentro non e' centrato.";
     }
