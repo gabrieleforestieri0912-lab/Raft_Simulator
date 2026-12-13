@@ -127,11 +127,6 @@ export class SimUI {
     b.textContent = muted ? t('audio.off') : t('audio.on');
   }
 
-  /** Mostra o nasconde la legenda dei comandi in basso a sinistra. */
-  setKeysVisible(visible) {
-    $('keys').hidden = !visible;
-  }
-
   _buildCompassTicks() {
     const g = $('compass-ticks');
     let s = '';

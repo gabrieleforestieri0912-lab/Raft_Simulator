@@ -14,6 +14,15 @@
   --seaglass: #6fc2b4;
   --log-font: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
   --ui-font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --tb-h: 0px; /* altezza della barra del titolo (solo app desktop) */
+}
+
+body.desktop {
+  --tb-h: 34px;
+}
+
+body.desktop.fullscreen {
+  --tb-h: 0px;
 }
 
 * {
@@ -42,8 +51,111 @@ body {
 
 #ui {
   position: fixed;
-  inset: 0;
+  inset: var(--tb-h) 0 0 0;
   pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Barra del titolo (app desktop): vetro scuro come i pannelli, si trascina
+   per spostare la finestra; i pulsanti non trascinano. */
+.titlebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  height: var(--tb-h);
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(rgba(6, 20, 28, 0.92), rgba(6, 20, 28, 0.8));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  user-select: none;
+  -webkit-app-region: drag;
+}
+
+.titlebar[hidden],
+body.fullscreen .titlebar {
+  display: none;
+}
+
+.tb-title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  padding-left: 11px;
+  font: 600 13.5px/1 var(--log-font);
+  letter-spacing: 0.01em;
+  color: var(--cloth);
+}
+
+body.os-darwin .tb-title {
+  padding-left: 80px; /* spazio per i semafori di macOS */
+}
+
+.tb-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.tb-controls {
+  display: flex;
+  -webkit-app-region: no-drag;
+}
+
+body.os-darwin .tb-controls {
+  display: none;
+}
+
+.tb-btn {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(239, 231, 212, 0.78);
+  cursor: default;
+  transition: background 0.12s, color 0.12s;
+}
+
+.tb-btn svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+}
+
+.tb-btn:hover {
+  background: rgba(239, 231, 212, 0.1);
+  color: var(--cloth);
+}
+
+.tb-btn:active {
+  background: rgba(239, 231, 212, 0.16);
+}
+
+.tb-btn.close:hover {
+  background: var(--signal);
+  color: #fff;
+}
+
+.tb-btn:focus-visible {
+  outline: 2px solid var(--brass-light);
+  outline-offset: -3px;
+}
+
+#tb-max .i-restore,
+#tb-max.restore .i-max {
+  display: none;
+}
+
+#tb-max.restore .i-restore {
+  display: block;
 }
 
 #ui .panel,
@@ -248,11 +360,8 @@ dd.bad {
   fill: var(--signal);
 }
 
-#compass-wind,
-#compass-rose,
-#compass-heading {
-  transform-origin: 60px 60px;
-}
+/* Niente transform-origin sugli aghi: il rotate(angolo 60 60) dell'SVG ruota
+   gia' attorno al centro, e un'origine CSS sposterebbe il centro una seconda volta. */
 
 .compass-read {
   display: flex;
@@ -415,26 +524,10 @@ input[type='range']:focus-visible {
   gap: 16px;
 }
 
-.keys {
-  margin: 0;
-  max-width: 62ch;
-  font-size: 12px;
-  color: rgba(239, 231, 212, 0.72);
-  text-shadow: 0 1px 6px rgba(0, 20, 30, 0.8);
-}
-
-.keys kbd {
-  font: inherit;
-  padding: 0 5px;
-  border-radius: 4px;
-  border: 1px solid rgba(239, 231, 212, 0.3);
-  color: var(--cloth);
-}
-
 .buttons {
   display: flex;
   gap: 8px;
-  margin-left: auto; /* resta a destra anche senza legenda */
+  margin-left: auto;
 }
 
 .btn.icon-only {
@@ -563,13 +656,18 @@ body.testing .inventory .tool {
 /* ------------------------------------------------------------------ */
 /* Impostazioni */
 .settings {
-  width: min(440px, calc(100vw - 32px));
+  width: min(480px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
   padding: 0;
   border: none;
   background: transparent;
   color: var(--cloth);
   font: 14px/1.4 var(--ui-font);
+}
+
+.settings:focus,
+.settings-card:focus {
+  outline: none; /* il focus visibile va sui controlli, non sulla finestra */
 }
 
 .settings::backdrop {
@@ -703,6 +801,37 @@ body.testing .inventory .tool {
   margin: 8px 0 0;
   font-size: 12px;
   color: var(--ink);
+}
+
+.shortcuts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.shortcuts dt {
+  color: rgba(239, 231, 212, 0.75);
+  white-space: nowrap;
+}
+
+.shortcuts dd {
+  margin: 0;
+  text-align: left;
+  color: var(--cloth);
+}
+
+.shortcuts kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 5px;
+  border: 1px solid rgba(239, 231, 212, 0.3);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  color: var(--cloth);
+  font: 600 11.5px/1.5 var(--ui-font);
+  text-align: center;
 }
 
 .settings-foot {

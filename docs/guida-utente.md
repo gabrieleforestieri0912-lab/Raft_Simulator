@@ -339,6 +339,8 @@ particelle o animazioni.
 
 ## Impostazioni
 
+![La finestra Impostazioni: lingua, audio, grafica, comandi e l'elenco di mouse e tastiera](media/impostazioni.jpg)
+
 Il pulsante col timone, a sinistra di **Zattera d'esempio**, o il tasto `O`
 aprono le impostazioni. `Esc`, **Fatto** o un click fuori dalla finestra la
 chiudono. Ogni modifica vale subito e resta salvata per i prossimi avvii (nel
@@ -352,7 +354,7 @@ browser e nell'app desktop).
 | Audio | Suoni dell'interfaccia | Accende o spegne i clic dei pulsanti e gli avvisi di errore. |
 | Grafica | Automatica / Alta / Bassa | *Automatica* adatta la risoluzione agli fps; *Alta* la tiene al massimo; *Bassa* la fissa a 0,7× per i computer più lenti. |
 | Comandi | Velocità di rotazione della visuale | Quanto gira la camera trascinando, da 0,3× a 2×. |
-| Comandi | Mostra la legenda dei comandi | Mostra o nasconde la riga dei tasti in basso a sinistra. |
+| Mouse e tastiera | — | Elenco di tutti i comandi, nella lingua scelta, con le note per il Mac. Prima stava in basso a sinistra sopra la scena. |
 
 **Ripristina predefiniti** riporta tutto ai valori iniziali tranne la lingua.
 

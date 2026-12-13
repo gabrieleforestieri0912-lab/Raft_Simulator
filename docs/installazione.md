@@ -169,9 +169,13 @@ sudo apt remove raft-lab-3d
 - Premi `P` per caricare una zattera d'esempio e `Spazio` per provarla.
 - Trascina con il mouse (o con un dito sul touchpad) per ruotare la visuale;
   vedi la [guida utente](guida-utente.md#muovere-la-camera).
-- Windows e Linux: `F11` attiva lo schermo intero, `F12` apre gli strumenti di
-  sviluppo. Non c'è barra dei menu.
-- macOS: c'è la barra dei menu standard (menu dell'app con **Esci** /
+- Windows e Linux: la barra della finestra è quella del simulatore, con icona,
+  titolo e i pulsanti riduci, ingrandisci/ripristina e chiudi in alto a destra;
+  si trascina per spostare la finestra e un doppio click la ingrandisce.
+  `F11` attiva lo schermo intero (la barra sparisce), `F12` apre gli
+  strumenti di sviluppo. Non c'è barra dei menu.
+- macOS: la barra della finestra ha lo stile del simulatore con i semafori di
+  sistema a sinistra; c'è la barra dei menu standard (menu dell'app con **Esci** /
   `Cmd+Q`, **Modifica**, **Vista**, **Finestra**). Schermo intero con
   `Ctrl+Cmd+F`, strumenti di sviluppo con `Cmd+Opt+I`.
 

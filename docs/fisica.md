@@ -364,7 +364,7 @@ Il codice è in `src/physics/structure.js` (legature, tagli, danno) e
 teoria della trave: la zattera resta un corpo rigido, ma da come accelera si
 ricava quanto devono lavorare le legature per tenerla insieme.
 
-![Zattera d'esempio dopo 24 s di tempesta: 8 pezzi su 30 persi, integrità delle legature al 77%](media/tempesta.jpg)
+![Zattera d'esempio dopo 24 s di burrasca a 20 m/s: 4 pezzi su 30 persi, integrità delle legature al 90%](media/tempesta.jpg)
 
 ### Legature
 

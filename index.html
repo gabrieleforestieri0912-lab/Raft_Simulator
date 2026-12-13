@@ -9,6 +9,26 @@
   <body>
     <canvas id="scene"></canvas>
 
+    <!-- Barra del titolo dell'app desktop (nascosta nel browser). -->
+    <header id="titlebar" class="titlebar" hidden>
+      <div class="tb-title">
+        <img class="tb-icon" src="/src/assets/icon.svg" alt="" />
+        <span>Raft Lab 3D</span>
+      </div>
+      <div class="tb-controls">
+        <button id="tb-min" class="tb-btn" type="button" data-i18n-title="win.minimize" data-i18n-aria="win.minimize">
+          <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5.5h8" /></svg>
+        </button>
+        <button id="tb-max" class="tb-btn" type="button">
+          <svg class="i-max" viewBox="0 0 10 10" aria-hidden="true"><rect x="1.5" y="1.5" width="7" height="7" /></svg>
+          <svg class="i-restore" viewBox="0 0 10 10" aria-hidden="true"><path d="M3.2 1.5h5.3v5.3" /><rect x="1.5" y="3.2" width="5.3" height="5.3" /></svg>
+        </button>
+        <button id="tb-close" class="tb-btn close" type="button" data-i18n-title="win.close" data-i18n-aria="win.close">
+          <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" /></svg>
+        </button>
+      </div>
+    </header>
+
     <div id="ui">
       <header class="brand">
         <h1>Raft Lab</h1>
@@ -93,7 +113,6 @@
       </div>
 
       <footer class="actions">
-        <p class="keys" id="keys" data-i18n-html="keys"></p>
         <div class="buttons">
           <button id="b-settings" type="button" class="btn ghost icon-only" data-i18n-title="btn.settings" data-i18n-aria="btn.settings" title="Impostazioni (tasto O)" aria-label="Impostazioni (tasto O)">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -165,10 +184,12 @@
             <span><span data-i18n="set.rotateSpeed">Velocità di rotazione della visuale</span> <output id="so-rot"></output></span>
             <input id="s-rot" type="range" min="0.3" max="2" step="0.1" />
           </label>
-          <label class="toggle">
-            <input id="s-keys" type="checkbox" />
-            <span data-i18n="set.showKeys">Mostra la legenda dei comandi</span>
-          </label>
+        </section>
+
+        <section class="settings-section">
+          <h3 data-i18n="set.shortcuts">Mouse e tastiera</h3>
+          <dl class="shortcuts" id="set-shortcuts"></dl>
+          <p class="note" data-i18n="set.macNote"></p>
         </section>
 
         <footer class="settings-foot">

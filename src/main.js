@@ -25,6 +25,7 @@ import { SimUI, partLabel } from './ui.js';
 import { SettingsPanel } from './settingsPanel.js';
 import { settings } from './settings.js';
 import { setLanguage, t as tr } from './i18n.js';
+import { initTitlebar } from './titlebar.js';
 import { exportRaft } from './exporter.js';
 import { AudioEngine } from './audio/AudioEngine.js';
 
@@ -32,6 +33,7 @@ import { AudioEngine } from './audio/AudioEngine.js';
 // Renderer, scena, camera
 // ---------------------------------------------------------------------------
 setLanguage(settings.get('language'));
+initTitlebar();
 
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -919,7 +921,6 @@ function applySettings(patch) {
   }
   if ('quality' in patch) setQuality(patch.quality);
   if ('rotateSpeed' in patch) controls.rotateSpeed = patch.rotateSpeed;
-  if ('showKeys' in patch) ui.setKeysVisible(patch.showKeys);
 }
 let shownLanguage = settings.get('language');
 settings.onChange((patch) => {

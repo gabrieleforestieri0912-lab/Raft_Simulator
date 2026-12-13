@@ -129,12 +129,6 @@ const IT = {
   'btn.back': 'Torna al cantiere',
   'btn.settings': 'Impostazioni (tasto O)',
 
-  'keys':
-    '<kbd>Click</kbd> piazza · <kbd>Click destro</kbd>, <kbd>Shift</kbd>+click o <kbd>X</kbd> rimuove · ' +
-    '<kbd>Trascina</kbd> ruota la visuale · <kbd>Shift</kbd>+trascina sposta · rotella zoom · ' +
-    '<kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> orbita · <kbd>R</kbd> ruota il pezzo · ' +
-    '<kbd>1</kbd>–<kbd>6</kbd> componente · <kbd>F</kbd> centra · <kbd>M</kbd> audio · <kbd>O</kbd> impostazioni',
-
   // Motivi di piazzamento non valido (raft.js -> codice)
   'reason.outOfGrid': 'fuori dalla griglia',
   'reason.belowWater': "sotto il livello dell'acqua",
@@ -144,7 +138,7 @@ const IT = {
   'reason.notStackable': 'non si può impilare sopra {part}',
 
   // Messaggi
-  'toast.welcome': "<strong>Benvenuto a bordo</strong>\nScegli un pezzo, punta l'acqua e clicca. Il primo click attiva anche l'audio.",
+  'toast.welcome': "<strong>Benvenuto a bordo</strong>\nScegli un pezzo, punta l'acqua e clicca. Trascina per girare la visuale; i comandi sono nelle impostazioni (tasto O).",
   'toast.cantPlace': 'Non si può piazzare qui: {reason}.',
   'toast.cleared': 'Zattera svuotata. Si riparte da zero.',
   'toast.example': "<strong>Zattera d'esempio</strong>\nPremi Spazio per metterla alla prova in mare.",
@@ -160,6 +154,12 @@ const IT = {
   'toast.exported': '<strong>Modello esportato</strong>\n{stem}.obj e {stem}.stl · {triangles} triangoli',
   'toast.exportFailed': 'Esportazione non riuscita: {error}',
   'toast.language': 'Lingua: italiano',
+
+  // Finestra (app desktop)
+  'win.minimize': 'Riduci a icona',
+  'win.maximize': 'Ingrandisci',
+  'win.restore': 'Ripristina',
+  'win.close': 'Chiudi',
 
   // Impostazioni
   'set.title': 'Impostazioni',
@@ -182,7 +182,26 @@ const IT = {
   'set.quality.note': "Automatica abbassa la risoluzione se il computer non tiene circa 45 fps.",
   'set.controls': 'Comandi',
   'set.rotateSpeed': 'Velocità di rotazione della visuale',
-  'set.showKeys': 'Mostra la legenda dei comandi',
+  'set.shortcuts': 'Mouse e tastiera',
+  'set.macNote': 'Sul Mac: Ctrl+clic vale come click destro e il tasto ⌫ come Canc. Le scorciatoie a una lettera non funzionano tenendo premuto Ctrl, Cmd o Alt.',
+  'shortcuts': [
+    ['<kbd>Click</kbd>', 'Piazza il pezzo selezionato'],
+    ['<kbd>Click destro</kbd> <kbd>Shift</kbd>+click <kbd>X</kbd> <kbd>Canc</kbd>', 'Rimuove il pezzo e quelli sopra'],
+    ['<kbd>Trascina</kbd>', 'Ruota la visuale'],
+    ['<kbd>Shift</kbd>+trascina, tasto centrale', 'Sposta la visuale'],
+    ['Rotella, <kbd>+</kbd> <kbd>−</kbd>', 'Zoom'],
+    ['<kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd>', 'Orbita e inclina la visuale'],
+    ['<kbd>1</kbd>–<kbd>6</kbd>', 'Sceglie il componente'],
+    ['<kbd>R</kbd>', 'Ruota il pezzo di 90°'],
+    ['<kbd>Spazio</kbd>', 'Prova in mare / torna al cantiere'],
+    ['<kbd>P</kbd>', "Zattera d'esempio"],
+    ['<kbd>C</kbd>', 'Svuota la zattera'],
+    ['<kbd>E</kbd>', 'Esporta OBJ e STL'],
+    ['<kbd>F</kbd>', 'Ricentra la camera'],
+    ['<kbd>M</kbd>', 'Audio sì / no'],
+    ['<kbd>O</kbd>', 'Apre e chiude le impostazioni'],
+    ['<kbd>F11</kbd> (Mac <kbd>Ctrl</kbd>+<kbd>Cmd</kbd>+<kbd>F</kbd>)', 'Schermo intero (app desktop)'],
+  ],
 };
 
 const EN = {
@@ -302,12 +321,6 @@ const EN = {
   'btn.back': 'Back to shipyard',
   'btn.settings': 'Settings (O key)',
 
-  'keys':
-    '<kbd>Click</kbd> place · <kbd>Right click</kbd>, <kbd>Shift</kbd>+click or <kbd>X</kbd> remove · ' +
-    '<kbd>Drag</kbd> rotate view · <kbd>Shift</kbd>+drag pan · wheel zoom · ' +
-    '<kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> orbit · <kbd>R</kbd> rotate piece · ' +
-    '<kbd>1</kbd>–<kbd>6</kbd> part · <kbd>F</kbd> recentre · <kbd>M</kbd> audio · <kbd>O</kbd> settings',
-
   'reason.outOfGrid': 'outside the grid',
   'reason.belowWater': 'below the waterline',
   'reason.tooHigh': 'too high',
@@ -315,7 +328,7 @@ const EN = {
   'reason.noSupport': 'needs support underneath',
   'reason.notStackable': 'nothing can go on top of the {part}',
 
-  'toast.welcome': '<strong>Welcome aboard</strong>\nPick a part, point at the water and click. The first click also turns on the sound.',
+  'toast.welcome': '<strong>Welcome aboard</strong>\nPick a part, point at the water and click. Drag to turn the view; all controls are in Settings (O key).',
   'toast.cantPlace': 'Can’t place it here: {reason}.',
   'toast.cleared': 'Raft cleared. Starting from scratch.',
   'toast.example': '<strong>Example raft</strong>\nPress Space to take it out to sea.',
@@ -331,6 +344,11 @@ const EN = {
   'toast.exported': '<strong>Model exported</strong>\n{stem}.obj and {stem}.stl · {triangles} triangles',
   'toast.exportFailed': 'Export failed: {error}',
   'toast.language': 'Language: English',
+
+  'win.minimize': 'Minimize',
+  'win.maximize': 'Maximize',
+  'win.restore': 'Restore',
+  'win.close': 'Close',
 
   'set.title': 'Settings',
   'set.close': 'Close',
@@ -352,7 +370,26 @@ const EN = {
   'set.quality.note': 'Automatic lowers the resolution if the computer can’t keep about 45 fps.',
   'set.controls': 'Controls',
   'set.rotateSpeed': 'View rotation speed',
-  'set.showKeys': 'Show the controls legend',
+  'set.shortcuts': 'Mouse and keyboard',
+  'set.macNote': 'On a Mac, Ctrl+click works as a right click and the ⌫ key as Delete. Single-letter shortcuts are ignored while Ctrl, Cmd or Alt is held.',
+  'shortcuts': [
+    ['<kbd>Click</kbd>', 'Place the selected piece'],
+    ['<kbd>Right click</kbd> <kbd>Shift</kbd>+click <kbd>X</kbd> <kbd>Del</kbd>', 'Remove the piece and those on top'],
+    ['<kbd>Drag</kbd>', 'Rotate the view'],
+    ['<kbd>Shift</kbd>+drag, middle button', 'Pan the view'],
+    ['Wheel, <kbd>+</kbd> <kbd>−</kbd>', 'Zoom'],
+    ['<kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd>', 'Orbit and tilt the view'],
+    ['<kbd>1</kbd>–<kbd>6</kbd>', 'Choose a part'],
+    ['<kbd>R</kbd>', 'Rotate the piece 90°'],
+    ['<kbd>Space</kbd>', 'Sea trial / back to shipyard'],
+    ['<kbd>P</kbd>', 'Example raft'],
+    ['<kbd>C</kbd>', 'Clear the raft'],
+    ['<kbd>E</kbd>', 'Export OBJ and STL'],
+    ['<kbd>F</kbd>', 'Recentre the camera'],
+    ['<kbd>M</kbd>', 'Sound on / off'],
+    ['<kbd>O</kbd>', 'Open and close settings'],
+    ['<kbd>F11</kbd> (Mac <kbd>Ctrl</kbd>+<kbd>Cmd</kbd>+<kbd>F</kbd>)', 'Full screen (desktop app)'],
+  ],
 };
 
 export const LANGUAGES = [

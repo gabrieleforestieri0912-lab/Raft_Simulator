@@ -11,11 +11,22 @@ Tutte le modifiche importanti sono annotate qui. Il formato segue
 - **Impostazioni** (tasto `O` o pulsante col timone), salvate tra un avvio e
   l'altro: lingua, volumi di vento, mare ed effetti, gabbiani e suoni
   dell'interfaccia on/off, qualità grafica (automatica, alta, bassa),
-  velocità di rotazione della visuale, legenda dei comandi.
+  velocità di rotazione della visuale, elenco dei comandi di mouse e
+  tastiera (prima era una legenda sopra la scena).
+- Barra della finestra dell'app desktop nello stile del simulatore: icona,
+  titolo, riduci, ingrandisci/ripristina e chiudi (su macOS i semafori di
+  sistema). Nuovi `electron/preload.cjs` e `src/titlebar.js`.
 - **Interfaccia in inglese**: tutti i testi, i messaggi, gli stati, i nomi dei
   pezzi, i punti cardinali e la scala Beaufort. Al primo avvio segue la
   lingua del sistema. Nuovi moduli `i18n.js`, `settings.js`,
   `settingsPanel.js`.
+
+### Corretto
+
+- Bussola: freccia del vento e punti cardinali ruotavano attorno al punto
+  sbagliato e uscivano dal quadrante.
+- Avviando l'app dai sorgenti compariva l'icona di Electron al posto di
+  quella di Raft Lab.
 
 ### Modificato
 

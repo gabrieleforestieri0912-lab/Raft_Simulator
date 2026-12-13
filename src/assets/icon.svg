@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#081d27" />
+      <stop offset="1" stop-color="#0f4954" />
+    </linearGradient>
+    <linearGradient id="moon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ecc97a" />
+      <stop offset="1" stop-color="#b8863a" />
+    </linearGradient>
+    <linearGradient id="log" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#96653a" />
+      <stop offset="1" stop-color="#6b4424" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#sea)" />
+  <circle cx="50" cy="14.5" r="6" fill="url(#moon)" />
+  <path d="M5 45c8-2 16 2 26 0s19-3 28-1" fill="none" stroke="#3aa3a6" stroke-width="2" stroke-linecap="round" opacity="0.75" />
+  <rect x="32" y="18.5" width="2.4" height="23" fill="#4f3216" />
+  <path d="M34.4 20.5 50 29.6 34.4 38.2Z" fill="#efe5cc" />
+  <rect x="11" y="39.5" width="42" height="6" rx="3" fill="url(#log)" />
+  <rect x="11" y="45.8" width="42" height="6" rx="3" fill="url(#log)" />
+  <rect x="11" y="52.1" width="42" height="6" rx="3" fill="url(#log)" />
+  <path d="M20 38.5v20.5M44 38.5v20.5" stroke="#d9b47a" stroke-width="1.6" />
+  <path d="M6 59c9-2 18 1.5 27 0s18-2 25-.5" fill="none" stroke="#5fb7b0" stroke-width="1.8" stroke-linecap="round" opacity="0.8" />
+</svg>

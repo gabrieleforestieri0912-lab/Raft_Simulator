@@ -14,7 +14,6 @@ export const SETTINGS_DEFAULTS = {
   uiSounds: true,
   quality: 'auto', // 'auto' | 'high' | 'low'
   rotateSpeed: 0.8,
-  showKeys: true,
 };
 
 function read() {

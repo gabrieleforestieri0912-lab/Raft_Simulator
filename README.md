@@ -139,8 +139,11 @@ Il primo click nella pagina attiva l'audio (regola dei browser).
 - **Impostazioni** (tasto `O` o il pulsante col timone): lingua
   dell'interfaccia (italiano o inglese), volumi separati di vento, mare ed
   effetti, gabbiani e suoni dell'interfaccia on/off, qualità grafica,
-  velocità di rotazione della visuale e legenda dei comandi. Le scelte
-  restano salvate tra un avvio e l'altro.
+  velocità di rotazione della visuale, più l'elenco completo dei comandi di
+  mouse e tastiera. Le scelte restano salvate tra un avvio e l'altro.
+- **App desktop con barra della finestra nello stile del simulatore**: icona,
+  titolo e pulsanti riduci, ingrandisci/ripristina e chiudi disegnati come il
+  resto dell'interfaccia (su macOS restano i semafori di sistema).
 
 ## Comandi
 
@@ -160,7 +163,7 @@ Il primo click nella pagina attiva l'audio (regola dei browser).
 | `C` | Svuota la zattera |
 | `F` | Ricentra la camera |
 | `M` | Audio on/off |
-| `O` | Impostazioni (lingua, audio, grafica, comandi) |
+| `O` | Impostazioni (lingua, audio, grafica, elenco dei comandi) |
 | `F11` / `F12` | Tutto schermo / strumenti di sviluppo (app desktop Windows e Linux) |
 | `Ctrl`+`Cmd`+`F` / `Cmd`+`Opt`+`I` | Tutto schermo / strumenti di sviluppo (app desktop macOS) |
 

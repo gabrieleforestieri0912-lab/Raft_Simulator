@@ -29,7 +29,6 @@ export class SettingsPanel {
     this._range('s-rot', 'so-rot', 'rotateSpeed', (v) => `${v.toFixed(1)}×`);
     this._toggle('s-gulls', 'gulls');
     this._toggle('s-ui', 'uiSounds');
-    this._toggle('s-keys', 'showKeys');
 
     $('s-reset').addEventListener('click', () => {
       settings.reset();
@@ -40,7 +39,11 @@ export class SettingsPanel {
     this.dialog.addEventListener('click', (e) => {
       if (e.target === this.dialog) this.dialog.close();
     });
-    onLanguageChange(() => this._relabel());
+    this._renderShortcuts();
+    onLanguageChange(() => {
+      this._relabel();
+      this._renderShortcuts();
+    });
     this.sync();
   }
 
@@ -114,6 +117,13 @@ export class SettingsPanel {
     this._syncers.push(() => {
       input.checked = !!settings.get(key);
     });
+  }
+
+  /** Elenco dei comandi di mouse e tastiera nella lingua attiva. */
+  _renderShortcuts() {
+    $('set-shortcuts').innerHTML = t('shortcuts')
+      .map(([keys, action]) => `<dt>${keys}</dt><dd>${action}</dd>`)
+      .join('');
   }
 
   _relabel() {

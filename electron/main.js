@@ -7,7 +7,7 @@
 // Sicurezza: contextIsolation attiva, nodeIntegration disattiva, sandbox attiva.
 // La pagina non ha bisogno di alcuna API Node: tutto gira nel renderer.
 
-import { app, BrowserWindow, Menu, dialog, protocol, session, shell } from 'electron';
+import { app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell } from 'electron';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +16,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.join(__dirname, '..', 'dist');
 const DEV_URL = process.env.RAFT_DEV_URL || '';
 const SMOKE_TEST = process.env.RAFT_SMOKE_TEST === '1';
+const IS_MAC = process.platform === 'darwin';
+const ICON_PNG = path.join(__dirname, '..', 'build', 'icon.png');
 
 // Estensioni servite dal protocollo interno.
 const CONTENT_SECURITY_POLICY = [
@@ -152,8 +154,14 @@ function createWindow() {
     title: 'Raft Lab 3D',
     autoHideMenuBar: true,
     show: false,
-    icon: path.join(__dirname, '..', 'build', 'icon.png'),
+    icon: ICON_PNG,
+    // Barra del titolo disegnata dalla pagina, nello stile dell'app (vedi
+    // src/titlebar.js). Su macOS restano i semafori di sistema, spostati
+    // dentro la barra.
+    titleBarStyle: 'hidden',
+    ...(IS_MAC ? { trafficLightPosition: { x: 12, y: 11 } } : {}),
     webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -162,6 +170,17 @@ function createWindow() {
   });
 
   mainWindow.once('ready-to-show', () => mainWindow.show());
+
+  // Stato per i pulsanti della barra del titolo (icona ingrandisci/ripristina).
+  const sendState = () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.webContents.send('win:state', {
+      maximized: mainWindow.isMaximized(),
+      fullscreen: mainWindow.isFullScreen(),
+    });
+  };
+  for (const ev of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) mainWindow.on(ev, sendState);
+  mainWindow.webContents.on('did-finish-load', sendState);
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     openExternal(url);
@@ -223,8 +242,27 @@ if (!gotLock) {
     mainWindow.focus();
   });
 
+  // Comandi della barra del titolo: accettati solo dalla nostra finestra.
+  const fromMain = (event) => mainWindow && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents;
+  ipcMain.on('win:minimize', (event) => fromMain(event) && mainWindow.minimize());
+  ipcMain.on('win:toggle-maximize', (event) => {
+    if (!fromMain(event)) return;
+    if (mainWindow.isMaximized()) mainWindow.unmaximize();
+    else mainWindow.maximize();
+  });
+  ipcMain.on('win:close', (event) => fromMain(event) && mainWindow.close());
+  ipcMain.on('win:get-state', (event) => {
+    if (!fromMain(event)) return;
+    event.sender.send('win:state', { maximized: mainWindow.isMaximized(), fullscreen: mainWindow.isFullScreen() });
+  });
+
   app.whenReady().then(async () => {
-    if (process.platform === 'win32') app.setAppUserModelId('com.gabrieleforestieri.raftlab');
+    // Icona dell'app anche quando si avvia dai sorgenti (npm run desktop):
+    // su Windows l'ID applicazione si imposta solo nell'app installata,
+    // altrimenti la barra delle applicazioni mostrerebbe l'icona di
+    // electron.exe; su macOS si cambia l'icona del Dock.
+    if (process.platform === 'win32' && app.isPackaged) app.setAppUserModelId('com.gabrieleforestieri.raftlab');
+    if (IS_MAC && !app.isPackaged) app.dock?.setIcon(ICON_PNG);
     // Su Windows e Linux niente barra dei menu (F11/F12 restano attivi).
     // Su macOS il menu dell'app serve: senza, spariscono Cmd+Q, Cmd+H e
     // copia/incolla. Le voci sono quelle standard di sistema.
